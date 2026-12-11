@@ -4,24 +4,37 @@ export const REEF_TARGETS: Record<ReefTargetId, { x: number; y: number }> = {
   above: { x: 38, y: 16 }, below: { x: 38, y: 82 }, inside: { x: 38, y: 49 },
   beside: { x: 84, y: 65 }, water: { x: 78, y: 22 },
 };
-export const REEF_SCENES = [
-  { id: "sunny", name: "Sunny Reef", color: "#d9f6ff", icon: "☀️" },
-  { id: "cove", name: "Shell Cove", color: "#fce9f2", icon: "🐚" },
-  { id: "kelp", name: "Kelp Garden", color: "#d9fae7", icon: "🌿" },
-] as const;
 export interface ReefStep {
   symbol: SeaSymbolId; target: ReefTargetId; options: ReefTargetId[]; prompt: string;
 }
-export const REEF_STEPS: readonly ReefStep[] = [
-  { symbol: "fish", target: "above", options: ["above", "below"], prompt: "Put the fish above the rock." },
-  { symbol: "starfish", target: "below", options: ["below", "beside"], prompt: "Put the starfish below the rock." },
-  { symbol: "crab", target: "inside", options: ["inside", "beside", "water"], prompt: "Put the crab inside the cave." },
-  { symbol: "shell", target: "beside", options: ["beside", "water"], prompt: "Put the shell beside the seaweed." },
-];
+const PLACES: Record<ReefTargetId, string> = {
+  above: "above the rock", below: "below the rock", inside: "inside the cave",
+  beside: "beside the seaweed", water: "up in the open water",
+};
+function step(symbol: SeaSymbolId, target: ReefTargetId, others: ReefTargetId[]): ReefStep {
+  return { symbol, target, options: [target, ...others], prompt: `Put the ${symbol} ${PLACES[target]}.` };
+}
+/** Each reef asks for different friends in different places, in a fixed order so saves resume. */
+export const REEF_SCENES = [
+  { id: "sunny", name: "Sunny Reef", color: "#d9f6ff", icon: "☀️", steps: [
+    step("fish", "above", ["below"]), step("starfish", "below", ["beside"]),
+    step("crab", "inside", ["beside", "water"]), step("shell", "beside", ["water"]),
+  ] },
+  { id: "cove", name: "Shell Cove", color: "#fce9f2", icon: "🐚", steps: [
+    step("shell", "inside", ["above"]), step("crab", "beside", ["below"]),
+    step("turtle", "above", ["water"]), step("starfish", "below", ["water"]),
+  ] },
+  { id: "kelp", name: "Kelp Garden", color: "#d9fae7", icon: "🌿", steps: [
+    step("turtle", "water", ["above"]), step("fish", "inside", ["below"]),
+    step("starfish", "beside", ["above"]), step("crab", "below", ["above"]),
+  ] },
+] as const satisfies readonly { id: string; name: string; color: string; icon: string; steps: readonly ReefStep[] }[];
+export function reefSteps(scene: number): readonly ReefStep[] { return REEF_SCENES[scene].steps; }
 export interface ReefProgress { version: 1; scene: number; placed: number; earned: string[] }
 export function emptyReef(): ReefProgress { return { version: 1, scene: 0, placed: 0, earned: [] }; }
 export function placeReef(p: ReefProgress, target: ReefTargetId): ReefProgress {
-  if (p.placed >= REEF_STEPS.length || REEF_STEPS[p.placed].target !== target) return p;
+  const steps = reefSteps(p.scene);
+  if (p.placed >= steps.length || steps[p.placed].target !== target) return p;
   const placed = p.placed + 1;
   const id = REEF_SCENES[p.scene].id;
   return { ...p, placed, earned: placed === 4 ? [...new Set([...p.earned, id])] : p.earned };

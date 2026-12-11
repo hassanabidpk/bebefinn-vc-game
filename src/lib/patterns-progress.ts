@@ -1,4 +1,4 @@
-import { createPatternRound, PATTERN_TEMPLATES, type PatternsProgress } from "./patterns-data";
+import { createPatternRound, PATTERN_MAX_LEVEL, PATTERN_TEMPLATES, type PatternsProgress } from "./patterns-data";
 export const PATTERNS_KEY = "ocean-buddy-patterns-v1";
 export function parsePatterns(raw: string | null): PatternsProgress {
   try {
@@ -7,7 +7,7 @@ export function parsePatterns(raw: string | null): PatternsProgress {
     if (!p || p.version !== 1 || !t || !Array.isArray(p.choices) ||
       p.choices.length !== t.options.length || new Set(p.choices).size !== p.choices.length ||
       !p.choices.every(c => t.options.includes(c)) || typeof p.solved !== "boolean" || typeof p.helped !== "boolean" ||
-      !Number.isInteger(p.level) || p.level < t.level || p.level > 3 ||
+      !Number.isInteger(p.level) || p.level < t.level || p.level > PATTERN_MAX_LEVEL ||
       !Number.isInteger(p.independent) || p.independent < 0 || p.independent > 1 ||
       !Number.isSafeInteger(p.bracelets) || p.bracelets < 0 ||
       !Number.isInteger(p.pearls) || p.pearls < 0 || p.pearls > 5 ||

@@ -6,9 +6,9 @@ export const gameMessages = {
   patternPrompt: "What comes next?", patternPraise: "You made a pattern!",
   choose: "Tap what comes next", patternHint: "Look at the repeating group.",
   sequence: "Treasure pattern", missing: "What comes next?",
-  shell: "Shell", starfish: "Starfish", fish: "Fish", crab: "Crab",
+  shell: "Shell", starfish: "Starfish", fish: "Fish", crab: "Crab", turtle: "Turtle",
   above: "Above the rock", below: "Below the rock", inside: "Inside the cave",
-  beside: "Beside the seaweed", water: "Open water above the seaweed",
+  beside: "Beside the seaweed", water: "Up in the open water",
   select: "Tap your friend, then its place", place: "Now tap a landing pad",
   builderPraise: "You built a lovely reef!", replayReef: "Replay reef",
   newReef: "New reef", reefShelf: "My reef tiles", completed: "Completed",
@@ -18,5 +18,5 @@ export const gameMessages = {
 } as const;
 export const symbolNames = {
   shell: gameMessages.shell, starfish: gameMessages.starfish,
-  fish: gameMessages.fish, crab: gameMessages.crab,
+  fish: gameMessages.fish, crab: gameMessages.crab, turtle: gameMessages.turtle,
 } as const;

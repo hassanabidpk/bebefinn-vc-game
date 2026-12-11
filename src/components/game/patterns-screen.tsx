@@ -17,6 +17,7 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
   const [ready, setReady] = useState(false);
   const [walking, setWalking] = useState<number | null>(null);
   const [idleHint, setIdleHint] = useState(false);
+  const [wrong, setWrong] = useState<PatternSymbol | null>(null);
   const idleCancelled = useRef(false);
   const template = PATTERN_TEMPLATES.find(t => t.id === state?.templateId);
   const sequence = template ? [...template.sequence, ...(state?.solved ? [template.answer] : [])] : [];
@@ -43,12 +44,18 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
     return () => clearTimeout(timer);
   }, [state?.templateId, state?.solved, state?.helped]);
 
+  useEffect(() => {
+    if (!wrong) return;
+    const timer = setTimeout(() => setWrong(null), 600);
+    return () => clearTimeout(timer);
+  }, [wrong]);
+
   const choose = useCallback((choice: PatternSymbol) => {
     idleCancelled.current = true; setIdleHint(false);
     update(previous => {
       const next = answerPattern(previous, choice);
       if (next !== previous) {
-        if (next.solved) playCelebrate(); else playTap();
+        if (next.solved) playCelebrate(); else { playTap(); setWrong(choice); }
       }
       return next;
     });
@@ -74,7 +81,7 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
     say(m.patternHint);
   };
   return <ThinkingGameFrame title={m.patterns} onHome={() => { stop(); onHome(); }}
-    onHelp={help} onReplay={replay} muted={muted} onVoice={toggle} controlsDisabled={!state || state.solved}>
+    onHelp={help} onReplay={replay} muted={muted} onVoice={toggle} controlsDisabled={!state || state.solved} cheer={state?.solved}>
     {state && template ? <>
       <div className="thinking-progress" aria-label={`${state.pearls} of 5 pearls; ${state.bracelets} bracelets`}>
         {Array.from({ length: 5 }, (_, i) => <span key={i} className={`pearl ${i < state.pearls ? "earned" : ""}`} aria-hidden="true" />)}
@@ -85,7 +92,7 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
         aria-label={m.sequence} style={{ "--pattern-unit": template.unitSize } as React.CSSProperties}>
         {Array.from({ length: template.sequence.length + 1 }, (_, i) => {
           const symbol = sequence[i];
-          return <li key={i} className={`pattern-bubble ${i % template.unitSize === 0 ? "unit-start" : ""} ${(i + 1) % template.unitSize === 0 ? "unit-end" : ""} ${!symbol ? "missing" : ""} ${walking === i ? "spotlight" : ""}`}
+          return <li key={i} className={`pattern-bubble ${i % template.unitSize === 0 ? "unit-start" : ""} ${(i + 1) % template.unitSize === 0 ? "unit-end" : ""} ${!symbol ? "missing" : ""} ${state.solved && i === template.sequence.length ? "landed" : ""} ${walking === i ? "spotlight" : ""}`}
             aria-label={symbol ? `${i + 1}: ${symbolNames[symbol]}` : m.missing}>
             {symbol ? <SeaSymbol symbol={symbol} /> : <span aria-hidden="true">?</span>}
             {i === 2 ? <span className="pattern-turn" aria-label={m.path}>↳</span> : null}
@@ -96,7 +103,7 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
         {state.solved ? <button className="thinking-next" disabled={!ready} onClick={() => {
           stop(); playNext(); update(p => createPatternRound(p));
         }} aria-label={state.pearls === 5 ? m.newBracelet : m.next}>➜</button> : state.choices.map(choice =>
-          <button key={choice} className={`pattern-choice ${state.helped && choice === template.answer ? "guided" : ""} ${idleHint ? "idle-cue" : ""}`}
+          <button key={choice} className={`pattern-choice ${state.helped && choice === template.answer ? "guided" : ""} ${idleHint ? "idle-cue" : ""} ${wrong === choice ? "wobble" : ""}`}
             onClick={() => choose(choice)} aria-label={symbolNames[choice]}><SeaSymbol symbol={choice} /></button>)}
       </div>
       {state.solved ? <Confetti key={`${state.bracelets}-${state.pearls}`} /> : null}

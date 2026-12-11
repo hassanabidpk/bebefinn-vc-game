@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { answerPattern, createPatternRound, PATTERN_TEMPLATES, type PatternSymbol } from "./patterns-data";
+import { answerPattern, createPatternRound, PATTERN_MAX_LEVEL, PATTERN_SYMBOLS, PATTERN_TEMPLATES, type PatternSymbol } from "./patterns-data";
 import { parsePatterns } from "./patterns-progress";
-import { emptyReef, parseReef, placeReef, REEF_SCENES, REEF_STEPS, REEF_TARGETS, reefDropTarget, visitReef } from "./reef-builder-data";
+import { emptyReef, parseReef, placeReef, REEF_SCENES, REEF_TARGETS, reefDropTarget, reefSteps, visitReef } from "./reef-builder-data";
 
 describe("Bubble Patterns", () => {
-  it("has 12 valid authored puzzles with one answer and no duplicate choices", () => {
-    expect(PATTERN_TEMPLATES).toHaveLength(12);
-    expect(new Set(PATTERN_TEMPLATES.map(t => t.id)).size).toBe(12);
+  it("has 25 valid authored puzzles with one answer and no duplicate choices", () => {
+    expect(PATTERN_TEMPLATES).toHaveLength(25);
+    expect(new Set(PATTERN_TEMPLATES.map(t => t.id)).size).toBe(25);
+    expect(PATTERN_MAX_LEVEL).toBe(4);
+    // Every friend shows up in the puzzles.
+    expect(new Set(PATTERN_TEMPLATES.flatMap(t => t.sequence))).toEqual(new Set(PATTERN_SYMBOLS));
     for (const t of PATTERN_TEMPLATES) {
       expect(t.options.filter(o => o === t.answer)).toHaveLength(1);
       expect(new Set(t.options).size).toBe(t.options.length);
@@ -63,7 +66,7 @@ describe("Bubble Patterns", () => {
   it("rejects malformed progress and impossible saved puzzles", () => {
     for (const raw of [null, "{", "null", "[]", '{"version":2}']) expect(parsePatterns(raw).pearls).toBe(0);
     const p = createPatternRound(undefined, () => 0);
-    for (const change of [{ choices: ["crab", "fish"] }, { choices: ["shell", "shell"] }, { pearls: 5 }, { solved: true, pearls: 0 }, { level: 99 }, { bracelets: -1 }, { answerPositions: [9] }]) {
+    for (const change of [{ choices: ["crab", "crab"] }, { choices: ["shell", "shell"] }, { pearls: 5 }, { solved: true, pearls: 0 }, { level: 99 }, { bracelets: -1 }, { answerPositions: [9] }]) {
       expect(parsePatterns(JSON.stringify({ ...p, ...change })).solved).toBe(false);
       expect(parsePatterns(JSON.stringify({ ...p, ...change })).pearls).toBe(0);
     }
@@ -76,21 +79,31 @@ describe("Bubble Patterns", () => {
 });
 
 describe("Little Reef Builder", () => {
-  it("has four distinct relationships with exactly one eligible destination", () => {
+  it("gives each reef four distinct relationships with exactly one eligible destination", () => {
     expect(REEF_SCENES).toHaveLength(3);
-    expect(new Set(REEF_STEPS.map(s => s.target)).size).toBe(4);
-    const used = new Set<string>();
-    for (const step of REEF_STEPS) {
-      expect(step.options.filter(t => t === step.target)).toHaveLength(1);
-      expect(step.options.every(t => !used.has(t))).toBe(true);
-      used.add(step.target);
-      expect(REEF_TARGETS[step.target]).toBeDefined();
+    for (let scene = 0; scene < REEF_SCENES.length; scene++) {
+      const steps = reefSteps(scene);
+      expect(steps).toHaveLength(4);
+      expect(new Set(steps.map(s => s.target)).size).toBe(4);
+      const used = new Set<string>();
+      for (const step of steps) {
+        expect(step.options.filter(t => t === step.target)).toHaveLength(1);
+        expect(step.options.every(t => !used.has(t))).toBe(true);
+        used.add(step.target);
+        expect(REEF_TARGETS[step.target]).toBeDefined();
+      }
     }
+  });
+
+  it("asks for a different order of friends and places in every reef", () => {
+    const orders = REEF_SCENES.map((_, scene) => reefSteps(scene).map(s => `${s.symbol}:${s.target}`).join());
+    expect(new Set(orders).size).toBe(REEF_SCENES.length);
+    expect(reefSteps(1)[2].prompt).toBe("Put the turtle above the rock.");
   });
   it("ignores wrong placements, resumes saved decisions, and awards unique reef tiles", () => {
     let p = emptyReef();
     expect(placeReef(p, "water")).toBe(p);
-    for (const step of REEF_STEPS) {
+    for (const step of reefSteps(0)) {
       p = placeReef(p, step.target);
       const restored = parseReef(JSON.stringify(p));
       expect(restored).toEqual(p);
@@ -98,7 +111,7 @@ describe("Little Reef Builder", () => {
     }
     expect(p.earned).toEqual(["sunny"]);
     p = visitReef(p, 0);
-    for (const step of REEF_STEPS) p = placeReef(p, step.target);
+    for (const step of reefSteps(0)) p = placeReef(p, step.target);
     expect(p.earned).toEqual(["sunny"]);
     p = visitReef(p, 1);
     expect(p.scene).toBe(1);
