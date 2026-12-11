@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { gameMessages as m, symbolNames } from "@/lib/game-messages";
-import { parseReef, placeReef, REEF_SCENES, REEF_STEPS, reefDropTarget, visitReef, type ReefTargetId } from "@/lib/reef-builder-data";
+import { parseReef, placeReef, REEF_SCENES, reefDropTarget, reefSteps, visitReef, type ReefTargetId } from "@/lib/reef-builder-data";
 import { useLocalGame } from "@/hooks/use-local-game";
 import { useGameNarration } from "@/hooks/use-game-narration";
 import { useGameAudio } from "@/hooks/use-game-audio";
@@ -22,19 +22,27 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
   const targets = useRef(new Map<ReefTargetId, HTMLButtonElement>());
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
-  const step = state ? REEF_STEPS[state.placed] : undefined;
+  const steps = reefSteps(state?.scene ?? 0);
+  const step = state ? steps[state.placed] : undefined;
   const done = state?.placed === 4;
   const scene = REEF_SCENES[state?.scene ?? 0];
 
   useEffect(() => {
     if (!state) return;
-    setSelected(false); setHint(state.scene === 0 && state.placed < 2); setReady(false);
+    setSelected(false); setHint(false); setReady(false);
     if (state.placed === 4) say(m.builderPraise, () => setReady(true));
-    else if (waitingRef.current) say(m[REEF_STEPS[state.placed - 1].target], () => setReady(true));
-    else say(REEF_STEPS[state.placed].prompt);
+    else if (waitingRef.current) say(m[steps[state.placed - 1].target], () => setReady(true));
+    else say(steps[state.placed].prompt);
     // Only navigation should restart the instruction; earning a tile does not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state?.scene, state?.placed, say]);
+
+  // The ghost answer appears only after a wrong try, the hint button, or a long pause.
+  useEffect(() => {
+    if (!step || waiting || hint) return;
+    const timer = setTimeout(() => setHint(true), 8000);
+    return () => clearTimeout(timer);
+  }, [step, waiting, hint]);
 
   const replay = () => { if (step && !waitingRef.current) { setHint(true); say(step.prompt); } };
   const place = (id: ReefTargetId, fromDrag = false) => {
@@ -50,7 +58,7 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
   };
   const next = () => {
     stop(); suppressClick.current = false; waitingRef.current = false; setWaiting(false); setReady(false);
-    if (state && state.placed < 4) { setHint(state.scene === 0 && state.placed < 2); say(REEF_STEPS[state.placed].prompt); }
+    if (state && state.placed < 4) { setHint(false); say(steps[state.placed].prompt); }
   };
   const visit = (index: number) => {
     stop(); suppressClick.current = false; waitingRef.current = false; setWaiting(false); setReady(false); setHint(false); drag.current = null;
@@ -69,7 +77,7 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
   };
 
   return <ThinkingGameFrame title={m.builder} onHome={() => { stop(); onHome(); }}
-    onHelp={replay} onReplay={replay} muted={muted} onVoice={toggle} controlsDisabled={!state || done || waiting}>
+    onHelp={replay} onReplay={replay} muted={muted} onVoice={toggle} controlsDisabled={!state || done || waiting} cheer={done || waiting}>
     {state ? <>
       <div className="reef-shelf" role="group" aria-label={m.reefShelf}>
         {REEF_SCENES.map((s, i) => <button key={s.id} className={state.scene === i ? "current" : ""}
@@ -77,7 +85,7 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
           onClick={() => visit(i)} aria-label={`${s.name}${state.earned.includes(s.id) ? `, ${m.completed}` : ""}`}
           aria-pressed={state.scene === i}><span aria-hidden="true">{s.icon} {state.earned.includes(s.id) ? "⭐" : ""}</span><span>{s.name}</span></button>)}
       </div>
-      <h2 className="thinking-prompt" aria-live="polite">{done ? m.builderPraise : waiting ? m[REEF_STEPS[state.placed - 1].target] : step?.prompt}</h2>
+      <h2 className="thinking-prompt" aria-live="polite">{done ? m.builderPraise : waiting ? m[steps[state.placed - 1].target] : step?.prompt}</h2>
       <div className="reef-play-area">
         <div className="reef-picture-cue" aria-hidden="true">
           <span>{done ? "⭐" : waiting ? "✨" : "☝"}</span>
@@ -85,7 +93,7 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
             <span className="model-landmark">{step.target === "beside" ? "🌿" : "🪨"}</span><span className="model-friend"><SeaSymbol symbol={step.symbol}/></span>
           </div> : null}
         </div>
-        <ReefBuilderScene placed={state.placed} hideTargets={waiting} color={scene.color} selected={selected} hint={hint && !waiting}
+        <ReefBuilderScene sceneId={scene.id} steps={steps} placed={state.placed} hideTargets={waiting} color={scene.color} selected={selected} hint={hint && !waiting}
           onTarget={place} registerTarget={(id, element) => { if (element) targets.current.set(id, element); else targets.current.delete(id); }} />
         {waiting && !done ? <div className="reef-next-overlay"><button className="thinking-next" disabled={!ready} onClick={next} aria-label={m.next}>➜</button></div> : null}
       </div>
@@ -109,7 +117,8 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
             }} onPointerUp={event => endDrag(event, true)} onPointerCancel={event => endDrag(event, false)} onLostPointerCapture={event => endDrag(event, false)}>
             <SeaSymbol symbol={step.symbol}/>
           </button>
-          <span className="reef-tap-cue" aria-live="polite">{selected ? m.place : m.select}</span>
+          <span className={`reef-tap-cue ${selected ? "to-pads" : ""}`} aria-hidden="true">{selected ? "👉" : "👈"}</span>
+          <span className="sr-only" aria-live="polite">{selected ? m.place : m.select}</span>
         </> : null}
       </div>
       {done ? <Confetti key={scene.id}/> : null}

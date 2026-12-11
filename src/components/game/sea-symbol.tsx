@@ -13,6 +13,13 @@ export function SeaSymbol({ symbol }: { symbol: SeaSymbolId }) {
     </g> : symbol === "fish" ? <g>
       <path d="M28 42L8 23V77L28 60C47 90 90 81 93 51C86 17 47 15 28 42Z" fill="#ffab5a" stroke="#914716" strokeWidth="4" strokeLinejoin="round"/>
       <circle cx="75" cy="43" r="5" fill="#123c56"/><path d="M53 37Q39 50 53 64" fill="none" stroke="#914716" strokeWidth="4"/>
+    </g> : symbol === "turtle" ? <g stroke="#2f6b3a" strokeWidth="4" strokeLinejoin="round">
+      <ellipse cx="22" cy="40" rx="13" ry="8" fill="#9fe0a0"/><ellipse cx="78" cy="40" rx="13" ry="8" fill="#9fe0a0"/>
+      <ellipse cx="26" cy="78" rx="11" ry="7" fill="#9fe0a0"/><ellipse cx="74" cy="78" rx="11" ry="7" fill="#9fe0a0"/>
+      <circle cx="50" cy="20" r="13" fill="#9fe0a0"/>
+      <ellipse cx="50" cy="58" rx="31" ry="28" fill="#5cbf6a"/>
+      <path d="M50 44L62 51V65L50 72L38 65V51Z" fill="#8ad48f"/>
+      <circle cx="45" cy="17" r="3" fill="#123c56" stroke="none"/><circle cx="55" cy="17" r="3" fill="#123c56" stroke="none"/>
     </g> : <g stroke="#963c36" strokeWidth="4" strokeLinecap="round" fill="#ff9387">
       <path d="M25 58L8 42M23 68L7 69M75 58L92 42M77 68L94 69M30 46L19 29M70 46L81 29"/>
       <ellipse cx="50" cy="62" rx="30" ry="23"/><path d="M27 34C8 38 6 13 14 10L18 23L27 12Q37 26 27 34ZM73 34C92 38 94 13 86 10L82 23L73 12Q63 26 73 34Z"/>
