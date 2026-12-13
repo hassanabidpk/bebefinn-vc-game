@@ -16,9 +16,7 @@ import {
   getShapeNamePhrase,
   isCorrectDrop,
   SHAPE_SORT_PHRASES,
-  SHAPE_SORT_PRAISE_PHRASE,
   SHAPE_SORT_PROMPT_PHRASE,
-  SHAPE_SORT_RETRY_PHRASE,
   SHAPE_VIEW_BOX,
   toLocalDelta,
   type DropTarget,
@@ -27,12 +25,13 @@ import {
   type ShapeId,
 } from "@/lib/shape-sort-data";
 import { BubbleBackground } from "./ocean-stage";
+import { SillyBurst, isSurpriseWin } from "./silly-burst";
 import { Confetti } from "./confetti";
 
 /** Finger travel (screen px) before a press becomes a drag instead of a tap. */
 const DRAG_START_PX = 8;
-const PAUSE_AFTER_PRAISE_MS = 1600;
-const CELEBRATION_FALLBACK_MS = 8000;
+const PAUSE_AFTER_PRAISE_MS = 700;
+const CELEBRATION_FALLBACK_MS = 5000;
 
 interface DragState {
   shape: ShapeDef;
@@ -98,7 +97,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { speak, prefetch } = useFriendlySpeech();
-  const { playCelebrate, playTap } = useGameAudio();
+  const { playBoing, playCelebrate, playTap } = useGameAudio();
 
   useEffect(() => {
     for (const phrase of SHAPE_SORT_PHRASES) prefetch(phrase);
@@ -145,10 +144,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
     // Name the last shape, then praise, and advance from real audio completion.
     speak(getShapeNamePhrase(lastShape), {
       onEnd: () => {
-        if (token !== roundToken.current) return;
-        speak(SHAPE_SORT_PRAISE_PHRASE, {
-          onEnd: () => scheduleAdvance(PAUSE_AFTER_PRAISE_MS),
-        });
+        scheduleAdvance(PAUSE_AFTER_PRAISE_MS);
       },
     });
     // A stalled speech engine must never trap the child on a finished board.
@@ -170,7 +166,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
 
   const tryAgain = (holeId: ShapeId) => {
     setWrongHoleId(holeId);
-    speak(SHAPE_SORT_RETRY_PHRASE);
+    playBoing();
     if (wrongTimer.current) clearTimeout(wrongTimer.current);
     wrongTimer.current = setTimeout(() => setWrongHoleId(null), 550);
   };
@@ -359,6 +355,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
       </div>
 
       {celebrating ? <Confetti key={`confetti-${round.number}`} /> : null}
+      {celebrating && isSurpriseWin(round.number) ? <SillyBurst key={`silly-${round.number}`} /> : null}
     </div>
   );
 }

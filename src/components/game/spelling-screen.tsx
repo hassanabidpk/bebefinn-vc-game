@@ -14,10 +14,11 @@ import { getStandaloneLetterSpeech } from "@/lib/tts-phrases";
 import { earnSticker } from "@/lib/progress-store";
 import { BubbleBackground } from "./ocean-stage";
 import { AnimalPhoto } from "./animal-photo";
+import { SillyBurst, isSurpriseWin } from "./silly-burst";
 import { Confetti } from "./confetti";
 
 const HINT_DELAY_MS = 8000;
-const CELEBRATION_FALLBACK_MS = 12000;
+const CELEBRATION_FALLBACK_MS = 8000;
 
 interface SpellingScreenProps {
   onHome: () => void;
@@ -46,7 +47,7 @@ export function SpellingScreen({ onHome }: SpellingScreenProps) {
   const roundMistakesRef = useRef(0);
 
   const { speak, prefetch } = useFriendlySpeech();
-  const { playAnimalSound, playCelebrate, playTap } = useGameAudio();
+  const { playAnimalSound, playBoing, playCelebrate, playTap } = useGameAudio();
   const speakRef = useRef(speak);
   const prefetchRef = useRef(prefetch);
   roundRef.current = round;
@@ -154,12 +155,8 @@ export function SpellingScreen({ onHome }: SpellingScreenProps) {
         say(chant, () => {
           if (id !== celebrationId.current) return;
           playAnimalSound(word.toLowerCase());
-          narrationTimer.current = setTimeout(() => {
-            say("Wonderful spelling!", () => {
-              if (advanceTimer.current) clearTimeout(advanceTimer.current);
-              advanceTimer.current = setTimeout(goNext, 650);
-            });
-          }, 300);
+          if (advanceTimer.current) clearTimeout(advanceTimer.current);
+          advanceTimer.current = setTimeout(goNext, 1200);
         });
       }, 250);
 
@@ -187,12 +184,12 @@ export function SpellingScreen({ onHome }: SpellingScreenProps) {
       } else {
         roundMistakesRef.current += 1;
         setWrongId(tile.id);
-        say("Almost! Try again.");
+        playBoing();
         if (wrongTimer.current) clearTimeout(wrongTimer.current);
         wrongTimer.current = setTimeout(() => setWrongId(null), 500);
       }
     },
-    [celebrating, placed, round, say, playTap, scheduleHint, finish]
+    [celebrating, placed, round, say, playBoing, playTap, scheduleHint, finish]
   );
 
   // Keyboard parity: a letter key acts as a tap on the first matching,
@@ -291,6 +288,7 @@ export function SpellingScreen({ onHome }: SpellingScreenProps) {
       {celebrating ? (
         <>
           <Confetti key={`confetti-${round.key}`} />
+          {isSurpriseWin(stars) ? <SillyBurst key={`silly-${round.key}`} /> : null}
           <div className="spelling-cheer" role="status">
             <span className="spelling-cheer-check">✓</span>
             <span className="spelling-cheer-text">{round.word.word}!</span>

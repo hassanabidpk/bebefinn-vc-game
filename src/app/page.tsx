@@ -24,6 +24,9 @@ import { ShapeSortScreen } from "@/components/game/shape-sort-screen";
 const PatternsScreen = dynamic(() => import("@/components/game/patterns-screen").then(m => m.PatternsScreen), {
   loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
 });
+const DashScreen = dynamic(() => import("@/components/game/dash-screen").then(m => m.DashScreen), {
+  loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
+});
 const ReefBuilderScreen = dynamic(() => import("@/components/game/reef-builder-screen").then(m => m.ReefBuilderScreen), {
   loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
 });
@@ -44,7 +47,8 @@ type Screen =
   | "shapes"
   | "stickers"
   | "patterns"
-  | "builder";
+  | "builder"
+  | "dash";
 
 interface Route {
   screen: Screen;
@@ -165,8 +169,9 @@ export default function Home() {
       | "shapes"
       | "patterns"
       | "builder"
+      | "dash"
   ) => {
-    if (mode === "patterns" || mode === "builder") {
+    if (mode === "patterns" || mode === "builder" || mode === "dash") {
       playStart(); warmUp(); stopBackgroundMusic(); setRoute({ screen: mode, index: 0 });
     }
     else if (mode === "lesson") goLesson(0);
@@ -187,6 +192,7 @@ export default function Home() {
   // shrunk or rotated by the legacy fixed-size iPad shell.
   if (route.screen === "patterns") return <PatternsScreen onHome={goHome} />;
   if (route.screen === "builder") return <ReefBuilderScreen onHome={goHome} />;
+  if (route.screen === "dash") return <DashScreen onHome={goHome} />;
 
   return (
     <IpadShell>

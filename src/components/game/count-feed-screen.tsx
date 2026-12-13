@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   buildCountFeedRound,
   getCountFeedCountPhrase,
-  getCountFeedPraisePhrase,
   getCountFeedPromptPhrase,
   type CountFeedRound,
 } from "@/lib/count-feed-data";
@@ -12,11 +11,12 @@ import { useFriendlySpeech } from "@/hooks/use-friendly-speech";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { BubbleBackground } from "./ocean-stage";
 import { AnimalPhoto } from "./animal-photo";
+import { SillyBurst, isSurpriseWin } from "./silly-burst";
 import { Confetti } from "./confetti";
 
-const PAUSE_AFTER_PRAISE_MS = 900;
+const PAUSE_AFTER_PRAISE_MS = 600;
 const COUNT_SPEECH_FALLBACK_MS = 3500;
-const CELEBRATION_FALLBACK_MS = 9000;
+const CELEBRATION_FALLBACK_MS = 6000;
 
 interface FedFood {
   id: number;
@@ -64,7 +64,6 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
   const done = count >= round.target;
   const food = round.friend.food;
   const prompt = getCountFeedPromptPhrase(round.friend, round.target);
-  const praise = getCountFeedPraisePhrase(food, round.target);
 
   const clearPromptTimer = useCallback(() => {
     if (!promptTimer.current) return;
@@ -75,14 +74,13 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
   // New round: prefetch its lines, then say who is hungry for how many.
   useEffect(() => {
     prefetch(prompt);
-    prefetch(praise);
     for (let n = 1; n <= round.target; n += 1) prefetch(getCountFeedCountPhrase(n));
     promptTimer.current = setTimeout(() => {
       promptTimer.current = null;
       speak(prompt);
     }, 250);
     return clearPromptTimer;
-  }, [clearPromptTimer, praise, prefetch, prompt, round.index, round.target, speak]);
+  }, [clearPromptTimer, prefetch, prompt, round.index, round.target, speak]);
 
   useEffect(() => {
     return () => {
@@ -113,25 +111,19 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
       };
       playCelebrate();
 
-      // Final count, then praise, then a short pause — advance from real
-      // audio completion so the praise is never cut off.
+      // Final count, then a short pause — advance from real audio completion.
       speak(lastCountPhrase, {
         onEnd: () => {
           if (id !== celebrationId.current) return;
-          speak(praise, {
-            onEnd: () => {
-              if (id !== celebrationId.current) return;
-              if (advanceTimer.current) clearTimeout(advanceTimer.current);
-              advanceTimer.current = setTimeout(goNext, PAUSE_AFTER_PRAISE_MS);
-            },
-          });
+          if (advanceTimer.current) clearTimeout(advanceTimer.current);
+          advanceTimer.current = setTimeout(goNext, PAUSE_AFTER_PRAISE_MS);
         },
       });
 
       // A stalled speech engine must never trap the child on a fed friend.
       advanceTimer.current = setTimeout(goNext, CELEBRATION_FALLBACK_MS);
     },
-    [advance, playCelebrate, praise, speak]
+    [advance, playCelebrate, speak]
   );
 
   const onFood = useCallback(
@@ -271,6 +263,7 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
       </div>
 
       {done ? <Confetti key={`confetti-${round.index}`} /> : null}
+      {done && isSurpriseWin(round.index + 1) ? <SillyBurst key={`silly-${round.index}`} /> : null}
     </div>
   );
 }

@@ -3098,3 +3098,94 @@ html, body {
 }
 .pattern-path.grouped .pattern-bubble.unit-start::after { border-left: 3px solid #31778a; height: 7px; }
 .pattern-path.grouped .pattern-bubble.unit-end::after { border-right: 3px solid #31778a; height: 7px; }
+
+/* ---- Silly feedback (kids overhaul) ---- */
+/* Every game button squishes when pressed. `scale` stacks with existing transforms. */
+.ipad-scaler button, .thinking-game button, .dash-game button { transition: scale 0.12s ease; }
+.ipad-scaler button:not(:disabled):active,
+.thinking-game button:not(:disabled):active,
+.dash-game button:not(:disabled):active { scale: 0.88; }
+
+.silly-burst { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.silly-burst-friend {
+  position: absolute; top: 38%; left: -20%; font-size: 160px; line-height: 1;
+  filter: drop-shadow(0 10px 12px rgba(0,0,0,0.25));
+  animation: silly-zoom 1.6s cubic-bezier(0.45, 0, 0.55, 1) forwards;
+}
+.silly-burst-trail { position: absolute; top: 44%; left: -30%; font-size: 90px; animation: silly-zoom 1.6s 0.12s cubic-bezier(0.45, 0, 0.55, 1) forwards; }
+@keyframes silly-zoom {
+  0% { left: -25%; transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-120px) rotate(-20deg); }
+  50% { transform: translateY(40px) rotate(15deg) scale(1.3); }
+  75% { transform: translateY(-80px) rotate(-10deg); }
+  100% { left: 115%; transform: translateY(0) rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .silly-burst-friend, .silly-burst-trail { animation: silly-fade 1.2s forwards; left: 40%; }
+  @keyframes silly-fade { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+}
+
+/* ---- Dino & Truck Dash ---- */
+.dash-game {
+  position: fixed; inset: 0; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+  background: linear-gradient(180deg, #4dc3ff 0%, #2fa8e8 45%, #0077b6 100%);
+  font-family: 'Fredoka', system-ui, sans-serif; color: #123c56;
+}
+.dash-header { position: relative; z-index: 3; display: flex; align-items: center; gap: 12px; }
+.dash-call {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px;
+  min-height: 88px; border: 5px solid #fff; border-radius: 999px; background: rgba(255,255,255,0.3);
+  font-size: 34px; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+  animation: dash-call-pulse 1.4s ease-in-out infinite;
+}
+@keyframes dash-call-pulse { 50% { transform: scale(1.05); } }
+.dash-score { display: flex; align-items: center; gap: 6px; min-width: 96px; justify-content: center; font-size: 34px; font-weight: 800; color: #fff; text-shadow: 0 3px 0 rgba(0,60,100,0.35); }
+.dash-flag {
+  display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+  background: #fff; border: 5px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+  font-size: 40px; font-weight: 800; color: #123c56; line-height: 1;
+}
+.dash-flag.big { width: 72px; height: 72px; font-size: 46px; }
+.dash-road {
+  position: relative; z-index: 2; flex: 1; margin: 14px -16px 0;
+  background: linear-gradient(180deg, #6b7686 0%, #586273 100%);
+  border-top: 14px solid #7bd389; border-bottom: 14px solid #7bd389;
+}
+.dash-lane-line { position: absolute; left: 0; right: 0; height: 0; border-top: 8px dashed rgba(255,255,255,0.7); }
+.dash-rider {
+  position: absolute; left: -200px; width: 170px; height: 30%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: none; border: none; padding: 0; cursor: pointer; touch-action: manipulation;
+  animation: dash-drive linear 1 both;
+}
+@keyframes dash-drive { from { left: -200px; } to { left: 100%; } }
+.dash-rider-body { font-size: clamp(64px, 12vh, 110px); line-height: 1; transform: scaleX(-1); filter: drop-shadow(0 6px 4px rgba(0,0,0,0.3)); }
+.dash-rider-body.wobble { animation: dash-wobble 0.5s ease-in-out; }
+@keyframes dash-wobble { 25% { rotate: -25deg; } 50% { rotate: 20deg; translate: 0 -20px; } 75% { rotate: -10deg; } }
+.dash-rider.caught { animation-play-state: paused; }
+.dash-rider.caught .dash-rider-body, .dash-rider.caught .dash-flag { animation: dash-caught 0.8s ease-out forwards; }
+@keyframes dash-caught { 40% { translate: 0 -60px; scale: 1.5; rotate: 20deg; } 100% { translate: 0 -160px; scale: 0.6; rotate: 360deg; opacity: 0; } }
+.dash-rider.leaving { animation-play-state: paused; opacity: 0.4; }
+.dash-buddy { position: absolute; z-index: 3; right: 16px; bottom: 6px; pointer-events: none; }
+.dash-buddy.cheer { animation: thinking-buddy-hop 0.4s ease-in-out 2; }
+@media (max-width: 600px) {
+  .dash-call { min-height: 72px; gap: 8px; font-size: 26px; }
+  .dash-flag { width: 52px; height: 52px; font-size: 32px; }
+  .dash-rider { width: 130px; }
+  .dash-score { min-width: 64px; font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-call { animation: none; }
+}
+
+/* ---- Home: big favourite tiles (kids overhaul) ---- */
+.home-library .home-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.home-tile-emoji { font-size: 76px; line-height: 1; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.15)); }
+.home-library .home-chip-dash { grid-column: span 2; background: linear-gradient(135deg, #ffd93d, #ff9f43); }
+.home-library .home-chip-dash .home-tile-emoji { font-size: 96px; animation: home-dash-zoom 1.6s ease-in-out infinite; }
+@keyframes home-dash-zoom { 50% { transform: translateX(14px) rotate(-4deg); } }
+.home-library-more { grid-template-columns: repeat(5,1fr); }
+.home-library-more .home-chip { height: 110px; font-size: 24px; }
+@media (prefers-reduced-motion: reduce) { .home-library .home-chip-dash .home-tile-emoji { animation: none; } }
+.dash-call > span:first-child { font-size: 44px; }

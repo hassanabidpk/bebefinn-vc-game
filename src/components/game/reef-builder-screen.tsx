@@ -13,7 +13,7 @@ import { Confetti } from "./confetti";
 export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
   const { state, update } = useLocalGame("ocean-buddy-builder-v1", parseReef);
   const { say, stop, muted, toggle } = useGameNarration();
-  const { playTap, playCelebrate } = useGameAudio();
+  const { playBoing, playTap, playCelebrate } = useGameAudio();
   const [selected, setSelected] = useState(false);
   const [hint, setHint] = useState(false);
   const [ready, setReady] = useState(false);
@@ -49,7 +49,7 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
     if (!step || waitingRef.current) return;
     if (!selected && !fromDrag) { setHint(true); say(m.select); return; }
     if (id !== step.target) {
-      setSelected(false); setHint(true); playTap(); say(step.prompt); return;
+      setSelected(false); setHint(true); playBoing(); return;
     }
     // Commit once before starting any speech or animation. Both tap and drag use this path.
     drag.current = null; waitingRef.current = true; setWaiting(true); setSelected(false); setReady(false);
@@ -60,6 +60,14 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
     stop(); suppressClick.current = false; waitingRef.current = false; setWaiting(false); setReady(false);
     if (state && state.placed < 4) { setHint(false); say(steps[state.placed].prompt); }
   };
+  // After the placement is named, move to the next friend by itself.
+  const nextRef = useRef(next);
+  nextRef.current = next;
+  useEffect(() => {
+    if (!waiting || !ready || done) return;
+    const timer = setTimeout(() => nextRef.current(), 600);
+    return () => clearTimeout(timer);
+  }, [waiting, ready, done]);
   const visit = (index: number) => {
     stop(); suppressClick.current = false; waitingRef.current = false; setWaiting(false); setReady(false); setHint(false); drag.current = null;
     update(p => visitReef(p, index));
@@ -95,7 +103,7 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
         </div>
         <ReefBuilderScene sceneId={scene.id} steps={steps} placed={state.placed} hideTargets={waiting} color={scene.color} selected={selected} hint={hint && !waiting}
           onTarget={place} registerTarget={(id, element) => { if (element) targets.current.set(id, element); else targets.current.delete(id); }} />
-        {waiting && !done ? <div className="reef-next-overlay"><button className="thinking-next" disabled={!ready} onClick={next} aria-label={m.next}>➜</button></div> : null}
+        {waiting && !done ? <div className="reef-next-overlay"><button className="thinking-next" onClick={next} aria-label={m.next}>➜</button></div> : null}
       </div>
       <div className="reef-tray">
         {done ? <>

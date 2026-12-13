@@ -7,6 +7,7 @@ import { useFriendlySpeech } from "@/hooks/use-friendly-speech";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { BubbleBackground } from "./ocean-stage";
 import { AnimalPhoto, isRealAnimal } from "./animal-photo";
+import { SillyBurst } from "./silly-burst";
 import { Confetti } from "./confetti";
 import type { LetterCase } from "./lesson-screen";
 
@@ -117,7 +118,7 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
   const milestoneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const roundWatchdogTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { speak, prefetch } = useFriendlySpeech();
-  const { playAnimalSound } = useGameAudio();
+  const { playAnimalSound, playBoing } = useGameAudio();
 
   // Immediate device speech keeps tap feedback responsive when cloud TTS is unavailable.
   const speakPrompt = useCallback((text: string, onEnd?: () => void) => {
@@ -200,12 +201,12 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
         );
       });
     } else {
-      speakPrompt("Almost! Try again.");
+      playBoing();
       setStreak(0);
       if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
       feedbackTimer.current = setTimeout(() => setFeedback(null), 700);
     }
-  }, [feedback, playAnimalSound, round, speakPrompt, streak]);
+  }, [feedback, playAnimalSound, playBoing, round, speakPrompt, streak]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -280,7 +281,7 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
         ))}
       </div>
 
-      {milestone ? <Confetti key={`streak-${milestone}`} /> : null}
+      {milestone ? <><Confetti key={`streak-${milestone}`} /><SillyBurst key={`silly-${milestone}`} /></> : null}
     </div>
   );
 }
