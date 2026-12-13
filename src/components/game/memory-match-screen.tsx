@@ -7,7 +7,6 @@ import {
   createMemoryBoard,
   flipMemoryCard,
   getMemoryMatchPairPhrase,
-  getMemoryMatchPraise,
   hideMismatchedCards,
   isBoardCleared,
   themeForRound,
@@ -16,12 +15,13 @@ import {
 } from "@/lib/memory-match-data";
 import { BubbleBackground } from "./ocean-stage";
 import { AnimalPhoto } from "./animal-photo";
+import { SillyBurst, isSurpriseWin } from "./silly-burst";
 import { Confetti } from "./confetti";
 
 const MISMATCH_HIDE_MS = 1400;
 const PREVIEW_MS = 1800;
-const NEXT_ROUND_PAUSE_MS = 1200;
-const CELEBRATION_FALLBACK_MS = 9000;
+const NEXT_ROUND_PAUSE_MS = 700;
+const CELEBRATION_FALLBACK_MS = 6000;
 
 interface MemoryMatchScreenProps {
   onHome: () => void;
@@ -37,7 +37,7 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const celebrationId = useRef(0);
   const { speak, prefetch, stop } = useFriendlySpeech();
-  const { playAnimalSound, playCelebrate, playNext, playTap } = useGameAudio();
+  const { playAnimalSound, playBoing, playCelebrate, playNext, playTap } = useGameAudio();
 
   useEffect(() => {
     if (!previewing) return;
@@ -50,8 +50,7 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
     for (const word of new Set(board.cards.map((card) => card.spokenWord))) {
       prefetch(getMemoryMatchPairPhrase(word));
     }
-    prefetch(getMemoryMatchPraise(board.round));
-  }, [board.cards, board.round, prefetch]);
+  }, [board.cards, prefetch]);
 
   useEffect(() => {
     return () => {
@@ -86,16 +85,10 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
           if (id !== celebrationId.current) return;
           playAnimalSound(card.word, () => {
             if (id !== celebrationId.current) return;
-            narrationTimer.current = setTimeout(() => {
+            // No extra praise speech: a cheer sound, then straight into the next board.
             playCelebrate();
-            speak(getMemoryMatchPraise(round), {
-              onEnd: () => {
-                if (id !== celebrationId.current) return;
-                if (advanceTimer.current) clearTimeout(advanceTimer.current);
-                  advanceTimer.current = setTimeout(goNext, NEXT_ROUND_PAUSE_MS);
-                },
-              });
-            }, 250);
+            if (advanceTimer.current) clearTimeout(advanceTimer.current);
+            advanceTimer.current = setTimeout(goNext, NEXT_ROUND_PAUSE_MS);
           });
         },
       });
@@ -119,8 +112,8 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
         return;
       }
       if (outcome === "mismatched") {
-        // No fail sound or penalty — the pair just turns back over for another look.
-        playTap();
+        // No penalty — a goofy boing, then the pair turns back over for another look.
+        playBoing();
         if (mismatchTimer.current) clearTimeout(mismatchTimer.current);
         mismatchTimer.current = setTimeout(
           () => setBoard((current) => hideMismatchedCards(current)),
@@ -207,6 +200,7 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
       {cleared ? (
         <>
           <Confetti key={`confetti-${board.round}`} />
+          {isSurpriseWin(stars) ? <SillyBurst key={`silly-${stars}`} /> : null}
           <div className="match-cleared">
             <button
               className="match-next"

@@ -364,6 +364,40 @@ export function useGameAudio() {
     playNotes(audioContext, [880, 1174.66], 0.08, 0.045, 0.045);
   }, [getAudioContext]);
 
+  /** Goofy cartoon "boing" for a wrong tap: funny, never scolding. */
+  const playBoing = useCallback(() => {
+    const audioContext = getAudioContext();
+    if (!audioContext) return;
+    const start = audioContext.currentTime;
+    playVibratoTone(audioContext, { frequency: 520, endFrequency: 150, start, duration: 0.42, gain: 0.07, type: "triangle", vibratoRate: 18, vibratoDepth: 40 });
+  }, [getAudioContext]);
+
+  /** Bubbly pop for a correct tap. */
+  const playPop = useCallback(() => {
+    const audioContext = getAudioContext();
+    if (!audioContext) return;
+    const start = audioContext.currentTime;
+    playTone(audioContext, { frequency: 300, endFrequency: 1400, start, duration: 0.12, gain: 0.08, type: "sine" });
+  }, [getAudioContext]);
+
+  /** Silly slide-whistle for the surprise burst. */
+  const playWhee = useCallback(() => {
+    const audioContext = getAudioContext();
+    if (!audioContext) return;
+    const start = audioContext.currentTime;
+    playVibratoTone(audioContext, { frequency: 400, endFrequency: 1600, start, duration: 0.5, gain: 0.06, type: "sine", vibratoRate: 7, vibratoDepth: 25 });
+    playVibratoTone(audioContext, { frequency: 1600, endFrequency: 500, start: start + 0.5, duration: 0.4, gain: 0.05, type: "sine", vibratoRate: 7, vibratoDepth: 25 });
+  }, [getAudioContext]);
+
+  /** Two-note horn for vehicles. */
+  const playHonk = useCallback(() => {
+    const audioContext = getAudioContext();
+    if (!audioContext) return;
+    const start = audioContext.currentTime;
+    playTone(audioContext, { frequency: 392, start, duration: 0.14, gain: 0.06, type: "square", filterFrequency: 1200 });
+    playTone(audioContext, { frequency: 330, start: start + 0.17, duration: 0.2, gain: 0.06, type: "square", filterFrequency: 1200 });
+  }, [getAudioContext]);
+
   const playRescuePrompt = useCallback(() => {
     const audioContext = getAudioContext();
     if (!audioContext) return;
@@ -1103,7 +1137,11 @@ export function useGameAudio() {
     isMusicPlaying,
     playAnimalSound,
     playApplause,
+    playBoing,
     playCelebrate,
+    playHonk,
+    playPop,
+    playWhee,
     playGuessSuspense,
     playLetterCall,
     playNext,

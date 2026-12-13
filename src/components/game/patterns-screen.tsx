@@ -8,6 +8,7 @@ import { useGameNarration } from "@/hooks/use-game-narration";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { ThinkingGameFrame } from "./thinking-game-frame";
 import { SeaSymbol } from "./sea-symbol";
+import { SillyBurst, isSurpriseWin } from "./silly-burst";
 import { Confetti } from "./confetti";
 
 export function PatternsScreen({ onHome }: { onHome: () => void }) {
@@ -26,8 +27,8 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
     if (!state || !template) return;
     idleCancelled.current = false; setReady(false); setIdleHint(false); setWalking(state.solved ? 0 : null);
     if (state.solved) {
-      const words = [...template.sequence, template.answer].map(s => symbolNames[s]).join(", ");
-      say(`${words}. ${state.pearls === 5 ? m.bracelet : m.patternPraise}`, () => setReady(true));
+      // Short cheer only; the spotlight walk shows the pattern without more talking.
+      say(state.pearls === 5 ? m.bracelet : m.patternPraise, () => setReady(true));
     } else say(m.patternPrompt);
     // State decisions are persisted before their narration; only a new round/answer replays it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -35,9 +36,16 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
 
   useEffect(() => {
     if (walking === null) return;
-    const timer = setTimeout(() => setWalking(walking + 1 < sequence.length ? walking + 1 : null), 650);
+    const timer = setTimeout(() => setWalking(walking + 1 < sequence.length ? walking + 1 : null), 350);
     return () => clearTimeout(timer);
   }, [walking, sequence.length]);
+  const nextRound = useCallback(() => { stop(); playNext(); update(p => createPatternRound(p)); }, [playNext, stop, update]);
+  // Roll into the next puzzle by itself; the arrow stays for an eager tapper.
+  useEffect(() => {
+    if (!state?.solved || !ready) return;
+    const timer = setTimeout(nextRound, 1400);
+    return () => clearTimeout(timer);
+  }, [state?.solved, ready, nextRound]);
   useEffect(() => {
     if (!state || state.solved || state.helped) return;
     const timer = setTimeout(() => { if (!idleCancelled.current) setIdleHint(true); }, 6000);
@@ -100,13 +108,12 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
         })}
       </ol>
       <div className="pattern-choices" role="group" aria-label={m.choose}>
-        {state.solved ? <button className="thinking-next" disabled={!ready} onClick={() => {
-          stop(); playNext(); update(p => createPatternRound(p));
-        }} aria-label={state.pearls === 5 ? m.newBracelet : m.next}>➜</button> : state.choices.map(choice =>
+        {state.solved ? <button className="thinking-next" onClick={nextRound} aria-label={state.pearls === 5 ? m.newBracelet : m.next}>➜</button> : state.choices.map(choice =>
           <button key={choice} className={`pattern-choice ${state.helped && choice === template.answer ? "guided" : ""} ${idleHint ? "idle-cue" : ""} ${wrong === choice ? "wobble" : ""}`}
             onClick={() => choose(choice)} aria-label={symbolNames[choice]}><SeaSymbol symbol={choice} /></button>)}
       </div>
       {state.solved ? <Confetti key={`${state.bracelets}-${state.pearls}`} /> : null}
+      {state.solved && isSurpriseWin(state.bracelets * 5 + state.pearls) ? <SillyBurst key={`silly-${state.bracelets}-${state.pearls}`} /> : null}
     </> : <p role="status">{m.loading}</p>}
   </ThinkingGameFrame>;
 }
