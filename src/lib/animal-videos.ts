@@ -50,7 +50,7 @@ export const ANIMAL_VIDEOS: Record<string, string | string[]> = {
   "Quokka": "https://zaygrhzrr99y8lju.public.blob.vercel-storage.com/videos/quokka.mp4?v=11",
   "Renee": "https://zaygrhzrr99y8lju.public.blob.vercel-storage.com/videos/renee.mp4?v=11",
   "Shark": ["https://zaygrhzrr99y8lju.public.blob.vercel-storage.com/videos/shark-2.mp4?v=11","https://zaygrhzrr99y8lju.public.blob.vercel-storage.com/videos/shark.mp4?v=11"],
-  "Turtle": "https://zaygrhzrr99y8lju.public.blob.vercel-storage.com/videos/turtle.mp4?v=11",
+  "Tiger": "https://zaygrhzrr99y8lju.public.blob.vercel-storage.com/videos/tiger.mp4?v=11",
   "Unicorn": "https://zaygrhzrr99y8lju.public.blob.vercel-storage.com/videos/unicorn.mp4?v=11",
   "Urchin": "https://zaygrhzrr99y8lju.public.blob.vercel-storage.com/videos/urchin.mp4?v=11",
   "Vulture": "https://zaygrhzrr99y8lju.public.blob.vercel-storage.com/videos/vulture.mp4?v=11",
