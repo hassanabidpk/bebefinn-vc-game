@@ -111,7 +111,7 @@ export const alphabetData: AlphabetEntry[] = [
   { letter: "Q", word: "Quokka", emoji: "🦘", color: "#9B59B6" },
   { letter: "R", word: "Renee", emoji: "👸", color: "#E74C3C" },
   { letter: "S", word: "Shark", emoji: "🦈", color: "#34495E" },
-  { letter: "T", word: "Turtle", emoji: "🐢", color: "#27AE60" },
+  { letter: "T", word: "Tiger", emoji: "🐯", color: "#F39C12" },
   {
     letter: "U",
     word: "Unicorn",

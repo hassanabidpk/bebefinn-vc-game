@@ -58,7 +58,7 @@ describe("MEMORY_MATCH_ANIMALS", () => {
       "Panda",
       "Quokka",
       "Shark",
-      "Turtle",
+      "Tiger",
       "Unicorn",
       "Vulture",
       "Whale",

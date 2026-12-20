@@ -251,6 +251,8 @@ const ANIMAL_SOUND_FILES: Record<string, string> = {
   gorilla: "/sounds/gorilla.mp3",
   jellyfish: "/sounds/jellyfish.mp3",
   lion: "/sounds/lion.mp3",
+  // Tigers share the lion roar clip.
+  tiger: "/sounds/lion.mp3",
   turtle: "/sounds/turtle.mp3",
   whale: "/sounds/whale.mp3",
   zebra: "/sounds/zebra.mp3",
