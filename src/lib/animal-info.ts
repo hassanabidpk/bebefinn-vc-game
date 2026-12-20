@@ -50,6 +50,7 @@ export const ANIMAL_INFO: Record<string, AnimalInfo> = {
   Renee: { en: "Hi Renee, princess!", zh: "你好蕾妮公主！", pinyin: "Nǐ hǎo Léi nī gōng zhǔ" },
   Star: { en: "Stars twinkle bright!", zh: "星星闪闪亮！", pinyin: "Xīng xīng shǎn shǎn liàng" },
   Shark: { en: "Sharks have sharp teeth!", zh: "鲨鱼牙齿很尖！", pinyin: "Shā yú yá chǐ hěn jiān" },
+  Tiger: { en: "Tigers have stripes!", zh: "老虎有条纹！", pinyin: "Lǎo hǔ yǒu tiáo wén" },
   Turtle: { en: "Turtles walk slowly!", zh: "乌龟慢慢爬！", pinyin: "Wū guī màn màn pá" },
   Unicorn: { en: "Unicorns are magic!", zh: "独角兽很神奇！", pinyin: "Dú jiǎo shòu hěn shén qí" },
   Urchin: { en: "Urchins have spiky shells!", zh: "海胆刺刺的！", pinyin: "Hǎi dǎn cì cì de" },

@@ -48,7 +48,7 @@ const PHOTO_ANIMAL_WORDS = new Set([
   "Panda",
   "Quokka",
   "Shark",
-  "Turtle",
+  "Tiger",
   "Unicorn",
   "Vulture",
   "Whale",
@@ -72,11 +72,11 @@ export interface MemoryMatchTheme {
 
 /** Boards take turns: ocean, jungle, meadow, then ocean again. */
 export const MEMORY_MATCH_THEMES: readonly MemoryMatchTheme[] = [
-  { id: "ocean", back: "🐚", words: ["Fish", "Jellyfish", "Octopus", "Shark", "Turtle", "Whale"] },
+  { id: "ocean", back: "🐚", words: ["Fish", "Jellyfish", "Octopus", "Shark", "Whale"] },
   {
     id: "jungle",
     back: "🌴",
-    words: ["Elephant", "Gorilla", "Hippo", "Kangaroo", "Lion", "Panda", "Quokka", "Zebra"],
+    words: ["Elephant", "Gorilla", "Hippo", "Kangaroo", "Lion", "Panda", "Quokka", "Tiger", "Zebra"],
   },
   { id: "meadow", back: "🌼", words: ["Alpaca", "Bear", "Cat", "Dog", "Unicorn", "Vulture", "Yak"] },
 ];
