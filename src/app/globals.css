@@ -1610,7 +1610,7 @@ html, body {
 }
 .dance-mascot-stage {
   position: relative; z-index: 2; display: block;
-  width: min(100%, 124cqh); height: min(100%, 102cqw); padding: 0; border: none; background: none;
+  width: min(100%, 124cqh); height: min(100%, 125cqw); padding: 0; border: none; background: none;
   cursor: pointer; touch-action: manipulation;
 }
 .dance-mascot-stage:focus-visible { outline: 6px solid #fff; outline-offset: 2px; border-radius: 42px; }
