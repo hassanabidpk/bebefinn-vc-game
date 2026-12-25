@@ -144,7 +144,7 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
       <BubbleBackground />
 
       <header className="lesson-header">
-        <button className="icon-btn" onClick={onHome} aria-label="Back home">←</button>
+        <button className="sea-button text-3xl" onClick={onHome} aria-label="Back home">←</button>
         <div
           className="progress-pill match-progress"
           aria-label={`Round ${board.round + 1}: ${pairsFound} of ${pairCount} pairs found`}
@@ -157,7 +157,7 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
             />
           ))}
         </div>
-        <button className="icon-btn" onClick={() => { stop(); setPreviewing(true); }} disabled={previewing || cleared || board.faceUp.length > 0} aria-label="Peek at the cards">👀</button>
+        <button className="sea-button text-3xl" onClick={() => { stop(); setPreviewing(true); }} disabled={previewing || cleared || board.faceUp.length > 0} aria-label="Peek at the cards">👀</button>
         <div className={`score-pill ${cleared ? "pop" : ""}`}>
           <span className="star">⭐</span>
           {stars}

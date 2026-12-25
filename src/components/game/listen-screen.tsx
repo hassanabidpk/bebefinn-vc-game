@@ -27,7 +27,7 @@ export function ListenScreen({ onHome, letterCase }: ListenScreenProps) {
       : letterCase === "both"
         ? `${item.letter}${item.letter.toLowerCase()}`
         : item.letter;
-  const overlay = `radial-gradient(circle at 50% 10%, ${item.color}55 0%, transparent 32%), linear-gradient(180deg, ${item.color}33 0%, #0495d9 48%, #005580 100%)`;
+  const overlay = `radial-gradient(circle at 50% 10%, ${item.color}55 0%, transparent 32%), linear-gradient(180deg, ${item.color}33 0%, #015b9440 48%, #00366e99 100%), url("/assets/images/reef.webp") center / 100% 100%`;
 
   useEffect(() => {
     if (!playing) return;

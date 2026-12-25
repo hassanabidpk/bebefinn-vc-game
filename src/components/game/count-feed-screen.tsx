@@ -10,9 +10,12 @@ import {
 import { useFriendlySpeech } from "@/hooks/use-friendly-speech";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { BubbleBackground } from "./ocean-stage";
-import { AnimalPhoto } from "./animal-photo";
 import { SillyBurst, isSurpriseWin } from "./silly-burst";
 import { Confetti } from "./confetti";
+
+const friendPosition: Record<string, string> = {
+  Octopus: "0 0", Turtle: "50% 0", Whale: "100% 0", Fish: "0 100%", Shark: "50% 100%",
+};
 
 const PAUSE_AFTER_PRAISE_MS = 600;
 const COUNT_SPEECH_FALLBACK_MS = 3500;
@@ -25,21 +28,9 @@ interface FedFood {
   dy: number;
 }
 
-/** Layout-space centre of an element, ignoring CSS transforms — the iPad
- *  shell scales (and on phones rotates) the whole game, so client rects
- *  can't drive a translate() inside it. */
 function layoutCenter(element: HTMLElement) {
-  let x = element.offsetWidth / 2;
-  let y = element.offsetHeight / 2;
-  for (
-    let node: HTMLElement | null = element;
-    node;
-    node = node.offsetParent as HTMLElement | null
-  ) {
-    x += node.offsetLeft;
-    y += node.offsetTop;
-  }
-  return { x, y };
+  const rect = element.getBoundingClientRect();
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 interface CountFeedScreenProps {
@@ -175,16 +166,15 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
       <BubbleBackground />
 
       <header className="lesson-header">
-        <button className="icon-btn" onClick={onHome} aria-label="Back home">←</button>
+        <button className="sea-button text-3xl" onClick={onHome} aria-label="Back home">←</button>
         <div className="progress-pill">
           <div className="progress-pill-row">
-            <span className="progress-letter">🔢 Count & Feed</span>
+            <span className="progress-letter">Count & Feed</span>
             <span className="progress-count">Round {round.index + 1}</span>
           </div>
         </div>
-        <div />
         <button
-          className="icon-btn"
+          className="sea-button text-3xl"
           onClick={repeatPrompt}
           aria-label="Say it again"
           disabled={done || counting}
@@ -195,9 +185,13 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
 
       <div className="count-body">
         <div className={`count-friend ${done ? "count-friend-happy" : ""}`}>
-          <div ref={friendRef} className={`count-friend-photo ${gulpClass}`}>
-            <AnimalPhoto word={round.friend.word} color={round.friend.color} size={200} />
-          </div>
+          <div
+            ref={friendRef}
+            className={`count-friend-photo ${gulpClass}`}
+            role="img"
+            aria-label={round.friend.word}
+            style={{ backgroundPosition: friendPosition[round.friend.word] }}
+          />
           <div className="count-target">
             <span className="count-numeral" aria-label={`${count} of ${round.target}`}>
               <span className="count-current">{count}</span>

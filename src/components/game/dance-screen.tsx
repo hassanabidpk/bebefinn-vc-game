@@ -203,7 +203,7 @@ export function DanceScreen({ onHome }: DanceScreenProps) {
       <BubbleBackground />
 
       <header className="dance-header">
-        <button className="icon-btn" onClick={onHome} aria-label="Back home">←</button>
+        <button className="sea-button text-3xl" onClick={onHome} aria-label="Back home">←</button>
         <div className="progress-pill">
           <span className="progress-letter">🕺 ABC Dance Party</span>
         </div>

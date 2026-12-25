@@ -3,11 +3,28 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { useGameNarration } from "@/hooks/use-game-narration";
-import { buildWave, DASH_COLORS, dashDuration, dashPrompt, type DashCategory, type DashWave } from "@/lib/dash-data";
-import { BubbleBackground } from "./ocean-stage";
+import { buildWave, DASH_COLORS, dashDuration, dashPrompt, type DashCategory, type DashWave, type Rider } from "@/lib/dash-data";
 import { Confetti } from "./confetti";
 import { Mascot } from "./mascot";
 import { SillyBurst, isSurpriseWin } from "./silly-burst";
+
+// Horizontal pixel bounds within each row of the 1983 × 793 sprite sheet.
+const toys: Record<Rider, [number, number, number]> = {
+  fire: [0, 421, 0], police: [421, 811, 0], taxi: [811, 1195, 0],
+  tractor: [1195, 1573, 0], bus: [1573, 1983, 0],
+  race: [0, 434, 1], rex: [434, 785, 1], sauropod: [785, 1182, 1],
+  ambulance: [1182, 1574, 1], pickup: [1574, 1983, 1],
+};
+
+function toyStyle(rider: Rider) {
+  const [left, right, row] = toys[rider];
+  const width = right - left;
+  return {
+    backgroundSize: `${198300 / width}% 200%`,
+    backgroundPosition: `${100 * left / (1983 - width)}% ${row * 100}%`,
+    aspectRatio: width / (793 / 2),
+  };
+}
 
 const NEXT_WAVE_MS = 800;
 
@@ -75,9 +92,8 @@ export function DashScreen({ onHome }: { onHome: () => void }) {
 
   return (
     <main className="dash-game">
-      <BubbleBackground />
       <header className="dash-header">
-        <button className="thinking-icon" onClick={() => { stop(); onHome(); }} aria-label="Back home">←</button>
+        <button className="sea-button text-3xl" onClick={() => { stop(); onHome(); }} aria-label="Back home">←</button>
         {wave ? (
           <button className="dash-call" onClick={repeat} aria-label={`Say it again: ${dashPrompt(wave)}`}>
             <span aria-hidden="true">🔊</span>
@@ -85,12 +101,10 @@ export function DashScreen({ onHome }: { onHome: () => void }) {
           </button>
         ) : <span />}
         <div className="dash-score" aria-label={`${wins} catches`}><span aria-hidden="true">⭐</span>{wins}</div>
-        <button className="thinking-icon" onClick={toggle} aria-label={muted ? "Turn voice on" : "Turn voice off"} aria-pressed={muted}>{muted ? "🤫" : "🗣️"}</button>
+        <button className="sea-button text-3xl" onClick={toggle} aria-label={muted ? "Turn voice on" : "Turn voice off"} aria-pressed={muted}>{muted ? "🤫" : "🗣️"}</button>
       </header>
 
       <div className="dash-road">
-        <div className="dash-lane-line" style={{ top: "33.3%" }} />
-        <div className="dash-lane-line" style={{ top: "66.6%" }} />
         {wave?.riders.map(r => (
           <button
             key={`${wins}-${lap}-${r.id}`}
@@ -101,7 +115,7 @@ export function DashScreen({ onHome }: { onHome: () => void }) {
             aria-label={r.value}
           >
             <Flag category={wave.category} value={r.value} />
-            <span className={`dash-rider-body ${wobble === r.id ? "wobble" : ""}`} aria-hidden="true">{r.rider}</span>
+            <span className={`dash-rider-body ${wobble === r.id ? "wobble" : ""}`} aria-hidden="true" style={toyStyle(r.rider)} />
           </button>
         ))}
       </div>

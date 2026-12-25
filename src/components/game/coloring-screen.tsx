@@ -182,16 +182,16 @@ export function ColoringScreen({ onHome }: ColoringScreenProps) {
       <BubbleBackground />
 
       <header className="lesson-header">
-        <button className="icon-btn" onClick={onHome} aria-label="Back home">
+        <button className="sea-button text-3xl" onClick={onHome} aria-label="Back home">
           ←
         </button>
         <div className="progress-pill">
           <span className="progress-letter">🖍️ Color</span>
           {page ? <span className="progress-count" aria-label={`${coloredCount} of ${mainRegions.length} parts colored`}>{coloredCount} / {mainRegions.length}</span> : null}
         </div>
-        {page ? <button className="icon-btn" onClick={undo} disabled={!history.length} aria-label="Undo last color">↶</button> : <div />}
+        {page ? <button className="sea-button text-3xl" onClick={undo} disabled={!history.length} aria-label="Undo last color">↶</button> : <div />}
         {page ? (
-          <button className="icon-btn" onClick={backToPicker} aria-label="Back to pictures">
+          <button className="sea-button text-3xl" onClick={backToPicker} aria-label="Back to pictures">
             🖼️
           </button>
         ) : (

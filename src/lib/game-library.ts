@@ -1,0 +1,43 @@
+/** Row-major order of the illustrations in each six-cover sprite sheet. */
+export const gamePages = [
+  ["lesson", "dash", "count", "match", "dance", "color"],
+  ["rescue", "shapes", "patterns", "builder", "draw", "play"],
+  ["listen", "spelling", "notepad", "numbers", "echo", "stickers"],
+] as const;
+
+export type Game = (typeof gamePages)[number][number];
+
+export const libraryMessages = {
+  en: {
+    games: {
+      lesson: "ABC Adventure", dash: "Dino Dash", count: "Count & Feed",
+      match: "Memory Match", dance: "Dance Party", color: "Coloring Book",
+      rescue: "Letter Rescue", shapes: "Shape Sort", patterns: "Patterns",
+      builder: "Reef Builder", draw: "Draw Along", play: "Animal Hunt",
+      listen: "Listen Along", spelling: "Spelling", notepad: "Notepad",
+      numbers: "Numbers", echo: "Pearl Echo", stickers: "Sticker Book",
+    },
+    stickers: "Stickers", music: "Game music", surprise: "Pick a surprise game",
+    previous: "Previous games", next: "More games", page: "Games page",
+    watch: "Watch the pearls", repeat: "Your turn!", cheer: "You did it!",
+    colors: ["Pink", "Gold", "Blue"], replay: "Play the pattern again", home: "Back home",
+  },
+  ko: {
+    games: {
+      lesson: "ABC 모험", dash: "공룡 달리기", count: "먹이 주기",
+      match: "짝 맞추기", dance: "댄스 파티", color: "색칠놀이",
+      rescue: "글자 구출", shapes: "모양 맞추기", patterns: "규칙 찾기",
+      builder: "산호초 만들기", draw: "따라 그리기", play: "동물 찾기",
+      listen: "듣기 놀이", spelling: "단어 맞추기", notepad: "메모장",
+      numbers: "숫자 놀이", echo: "진주 메아리", stickers: "스티커북",
+    },
+    stickers: "스티커", music: "배경 음악", surprise: "깜짝 게임",
+    previous: "이전 게임", next: "다음 게임", page: "게임 페이지",
+    watch: "진주를 잘 봐요", repeat: "따라 해 봐요!", cheer: "참 잘했어요!",
+    colors: ["분홍", "노랑", "파랑"], replay: "다시 듣기", home: "홈으로",
+  },
+} as const;
+
+export function getLibraryMessages(language: string) {
+  return language.startsWith("ko") ? libraryMessages.ko : libraryMessages.en;
+}
