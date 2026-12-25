@@ -11,10 +11,13 @@ export const DASH_COLORS = [
 ] as const;
 const NUMBERS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const LETTERS = "ABCDEFGHIJKLMNOPRSTUW".split("");
-export const DASH_RIDERS = ["🚒", "🚓", "🚕", "🚜", "🚌", "🏎️", "🦖", "🦕", "🚑", "🛻"] as const;
+export const DASH_RIDERS = [
+  "fire", "police", "taxi", "tractor", "bus", "race", "rex", "sauropod", "ambulance", "pickup",
+] as const;
+export type Rider = (typeof DASH_RIDERS)[number];
 
 export const DASH_LANES = 3;
-export interface DashRider { id: number; lane: number; rider: string; value: string; delay: number }
+export interface DashRider { id: number; lane: number; rider: Rider; value: string; delay: number }
 export interface DashWave { category: DashCategory; target: string; riders: DashRider[] }
 
 /** Colors first, then numbers, then letters: four catches each, then repeat. */

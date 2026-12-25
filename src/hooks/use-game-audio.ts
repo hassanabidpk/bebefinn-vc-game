@@ -359,6 +359,11 @@ export function useGameAudio() {
     playNotes(audioContext, [523.25, 659.25, 783.99, 1046.5], 0.13, 0.075, 0.075);
   }, [getAudioContext]);
 
+  const playPearl = useCallback((frequency: number) => {
+    const context = getAudioContext();
+    if (context) playNotes(context, [frequency], 0.45, 0.1, 0.09, "sine");
+  }, [getAudioContext]);
+
   const playTap = useCallback(() => {
     const audioContext = getAudioContext();
     if (!audioContext) return;
@@ -1143,6 +1148,7 @@ export function useGameAudio() {
     playCelebrate,
     playHonk,
     playPop,
+    playPearl,
     playWhee,
     playGuessSuspense,
     playLetterCall,

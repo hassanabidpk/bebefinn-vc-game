@@ -6,6 +6,7 @@ import type { AlphabetEntry } from "@/lib/alphabet-data";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { useSpeech } from "@/hooks/use-speech";
 import { useGeminiTTS } from "@/hooks/use-gemini-tts";
+import "./lesson-screen.css";
 import { Mascot } from "./mascot";
 import { SpeakingBars } from "./speaking-bars";
 import { Confetti } from "./confetti";
@@ -152,7 +153,7 @@ export function LessonScreen({
   const isFirst = index === 0;
   const isLast = index === TOTAL - 1;
   const progressPct = ((index + 1) / TOTAL) * 100;
-  const overlay = `radial-gradient(circle at 50% 10%, ${item.color}55 0%, transparent 32%), linear-gradient(180deg, ${item.color}33 0%, #0495d9 48%, #005580 100%)`;
+  const overlay = `radial-gradient(circle at 50% 10%, ${item.color}55 0%, transparent 32%), linear-gradient(180deg, ${item.color}33 0%, #015b9440 48%, #00366e99 100%), var(--reef) center / 100% 100%`;
 
   const clearAllTimers = () => {
     [
@@ -320,21 +321,17 @@ export function LessonScreen({
 
   return (
     <div
-      className="lesson"
+      className="lesson adventure"
       style={{ backgroundColor: `${item.color}22` }}
       data-letter={item.letter}
     >
       <div className="lesson-bg-overlay" style={{ background: overlay }} />
       <BubbleBackground />
-      <div className="lesson-floor-tint" />
-      <span className="lesson-decor" style={{ left: "8%" }}>🪸</span>
-      <span className="lesson-decor" style={{ right: "9%" }}>🐚</span>
-      <span className="lesson-decor" style={{ left: "22%", bottom: 60 }}>⭐</span>
 
       {showConfetti ? <Confetti /> : null}
 
       <header className="lesson-header lesson-header--with-picker">
-        <button className="icon-btn" onClick={onHome} aria-label="Back home">←</button>
+        <button className="sea-button text-3xl" onClick={onHome} aria-label="Back home">←</button>
         <div className="progress-pill">
           <div className="progress-pill-row">
             <span className="progress-letter">{isGuessing ? "?" : item.letter}</span>
@@ -345,20 +342,20 @@ export function LessonScreen({
           </div>
         </div>
         <button
-          className="icon-btn"
+          className="sea-button text-3xl"
           onClick={() => setPickerOpen((v) => !v)}
           aria-label={pickerOpen ? "Close letter picker" : "Open letter picker"}
         >
           ⌨
         </button>
         <button
-          className="icon-btn"
+          className="sea-button text-3xl"
           onClick={onToggleMusic}
           aria-label={isMusicPlaying ? "Pause music" : "Play music"}
         >
           {isMusicPlaying ? "♫" : "♪"}
         </button>
-        <button className="icon-btn" onClick={handleReplay} aria-label="Replay">🔊</button>
+        <button className="sea-button text-3xl" onClick={handleReplay} aria-label="Replay">🔊</button>
       </header>
 
       {pickerOpen ? (
@@ -460,12 +457,18 @@ export function LessonScreen({
                   className={`big-emoji ${isGuessing ? "guessing" : ""}`}
                   key={`e-${index}-${isGuessing ? "g" : "r"}`}
                 >
-                  {hasAnimalPhoto(item.word) ? (
+                  {isNumberLesson ? (
+                    <span className="fish-school" data-count={item.letter} aria-hidden="true">
+                      {Array.from({ length: Number(item.letter) }, (_, i) => (
+                        <i key={i} style={{ animationDelay: `${i * 90}ms` }} />
+                      ))}
+                    </span>
+                  ) : hasAnimalPhoto(item.word) ? (
                     <AnimalPhoto word={item.word} color={item.color} size={440} />
                   ) : (
                     <span>{item.emoji}</span>
                   )}
-                  {isGuessing ? <span className="guess-mark">?</span> : null}
+                  {isGuessing && !isNumberLesson ? <span className="guess-mark">?</span> : null}
                 </div>
               </div>
               {!isGuessing ? (

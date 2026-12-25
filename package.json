@@ -18,6 +18,8 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
     "@google/genai": "^2.15.0",
     "@vercel/blob": "^2.4.0",
     "framer-motion": "^11.15.0",

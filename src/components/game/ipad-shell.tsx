@@ -6,7 +6,7 @@ interface IpadShellProps {
   children: ReactNode;
 }
 
-/** Outer iPad-landscape bezel with a rounded screen surface. */
+/** Scaled surface for games built around a fixed landscape stage. */
 export function IpadShell({ children }: IpadShellProps) {
   return (
     <div className="page">

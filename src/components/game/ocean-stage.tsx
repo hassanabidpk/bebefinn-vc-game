@@ -51,31 +51,3 @@ export function BubbleBackground() {
     </div>
   );
 }
-
-/** Wavy ocean floor SVG with seaweed / coral / shell. */
-export function FloorWaves() {
-  return (
-    <div className="floor-waves" aria-hidden="true">
-      <svg viewBox="0 0 1440 200" style={{ width: "100%", display: "block" }} preserveAspectRatio="none">
-        <path d="M0 80 C360 20 720 140 1080 60 C1260 20 1380 60 1440 40 L1440 200 L0 200 Z" fill="#005580" opacity="0.5" />
-        <path d="M0 120 C240 80 480 160 720 100 C960 40 1200 140 1440 80 L1440 200 L0 200 Z" fill="#00334d" opacity="0.7" />
-      </svg>
-      <span className="floor-emoji sway-l" style={{ left: "10%", bottom: 32 }}>🌿</span>
-      <span className="floor-emoji sway-r" style={{ left: "30%", bottom: 16 }}>🪸</span>
-      <span className="floor-emoji sway-l" style={{ right: "20%", bottom: 24 }}>🌊</span>
-      <span className="floor-emoji bob-y"  style={{ right: "40%", bottom: 12, fontSize: 28 }}>🐚</span>
-    </div>
-  );
-}
-
-/** Drifting sea creatures in the home screen. */
-export function Drifters() {
-  return (
-    <>
-      <span className="creature" style={{ top: "15%", left: "8%", fontSize: 38, animation: "drift-a 6s ease-in-out infinite" }}>🐠</span>
-      <span className="creature" style={{ top: "25%", right: "10%", fontSize: 32, animation: "drift-b 5s ease-in-out infinite" }}>🐡</span>
-      <span className="creature" style={{ bottom: "30%", left: "5%", fontSize: 46, animation: "drift-c 8s ease-in-out infinite" }}>🐢</span>
-      <span className="creature" style={{ top: "10%", right: "25%", fontSize: 24, animation: "drift-d 4s ease-in-out infinite" }}>⭐</span>
-    </>
-  );
-}

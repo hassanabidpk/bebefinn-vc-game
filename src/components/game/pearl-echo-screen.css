@@ -1,0 +1,75 @@
+.pearl-echo {
+  position: fixed; inset: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: max(12px, 3vmin);
+  background: linear-gradient(#00317950, #292078a8), var(--reef) center / 100% 100%;
+  font: 700 clamp(24px, 4vmin, 46px)/1.2 Fredoka, sans-serif;
+  color: white;
+  text-align: center;
+}
+.pearl-echo header {
+  display: flex; justify-content: space-between; align-items: center;
+  text-shadow: 0 4px #004178;
+}
+.pearl-echo .sea-button { font-size: 38px; text-shadow: none; }
+.pearl-echo .sea-button:disabled { opacity: .6; }
+.pearl-echo section {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4vmin;
+}
+.pearl-echo h2 {
+  padding: .2em .8em .3em;
+  background: #112a73d9;
+  border-radius: 2em;
+}
+.echo-sequence, .echo-shells { display: flex; justify-content: center; gap: 2.5vmin; }
+.echo-sequence span {
+  width: clamp(32px, 7vmin, 70px);
+  aspect-ratio: 1;
+  border: 3px solid white; border-radius: 100%;
+  background: #0a277a80;
+}
+.echo-shells button {
+  position: relative;
+  width: min(28vw, 42dvh, 350px);
+  aspect-ratio: 1;
+  background: url("/assets/images/friends.webp") 100% 100% / 300% 200%;
+  filter: drop-shadow(0 12px 8px #15104e66);
+  transition: transform .2s;
+  border-radius: 42%;
+}
+.echo-shells button:enabled { cursor: pointer; }
+.echo-shells button:active { scale: .94; }
+.echo-shells button span {
+  position: absolute; width: 51%; aspect-ratio: 1;
+  top: 26%; left: 24.5%;
+  transition: transform .18s;
+}
+.pearl-echo [data-pearl="0"] { --pearl: #ff2380; }
+.pearl-echo [data-pearl="1"] { --pearl: #ffbd00; }
+.pearl-echo [data-pearl="2"] { --pearl: #00dbff; }
+.pearl-echo [data-pearl] {
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 35% 20%, white 6%, #ffffff77 14%, transparent 35%),
+    radial-gradient(at 50% 43%, var(--pearl) 36%, #27005344 67%, white 73%), var(--pearl);
+  box-shadow: 0 5px 9px #4605496b, inset 0 0 6px white;
+}
+.echo-shells [data-lit="true"] { transform: translateY(-8%) scale(1.08); }
+.echo-shells [data-lit="true"] span {
+  transform: translateY(-25%);
+  box-shadow: 0 0 0 .75vmin white, 0 0 4vmin 1.5vmin var(--pearl);
+}
+@media (max-aspect-ratio: 3/4) {
+  .echo-shells { flex-wrap: wrap; width: 93vw; margin-top: 4vh; }
+  .echo-shells button { width: min(39vw, 24dvh); }
+  .echo-shells button:last-child { margin-top: -5vw; }
+}
+@media (max-height: 450px) {
+  .pearl-echo { padding: 8px; }
+  .pearl-echo section { gap: 2vmin; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pearl-echo * { transition: none !important; }
+  .pearl-echo .confetti { display: none; }
+}

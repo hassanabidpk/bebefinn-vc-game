@@ -88,33 +88,19 @@ function cycle(time: number, duration: number) {
 }
 
 function buildOceanBuddy(): MascotRig {
-  // Cel-shaded look: a 4-step gradient map quantizes lighting into cartoon bands,
-  // which reads as a stylized animated character instead of shaded clay balls
-  const gradientData = new Uint8Array([
-    120, 120, 120, 255,
-    178, 178, 178, 255,
-    236, 236, 236, 255,
-    255, 255, 255, 255,
-  ]);
-  const gradientMap = new THREE.DataTexture(gradientData, 4, 1, THREE.RGBAFormat);
-  gradientMap.minFilter = THREE.NearestFilter;
-  gradientMap.magFilter = THREE.NearestFilter;
-  gradientMap.needsUpdate = true;
-  const toon = (color: number) => new THREE.MeshToonMaterial({ color, gradientMap });
-
-  // Warm plush palette, on-model with the 2D art: green overalls + red kerchief
-  const brown = toon(0xb0713d);
-  const darkBrown = toon(0x84512a);
-  const cream = toon(0xffe6be);
-  const teal = toon(0x3fa06a);
-  const coral = toon(0xff6782);
-  const scarf = toon(0xe8563c);
-  const sunny = toon(0xffd93d);
-  const white = toon(0xffffff);
-  const black = toon(0x241a2e);
+  // Soft fabric and a glossier nose and eyes catch the moving stage lights.
+  const brown = material(0xb96d3d, 0.84);
+  const darkBrown = material(0x804126, 0.84);
+  const cream = material(0xffe6be, 0.85);
+  const teal = material(0x00a9a0, 0.75);
+  const coral = material(0xff6782, 0.65);
+  const scarf = material(0xff5034, 0.75);
+  const sunny = material(0xffca09, 0.42);
+  const white = material(0xffffff, 0.38);
+  const black = material(0x25141a, 0.22);
   const glossWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const inkBlack = new THREE.MeshBasicMaterial({ color: 0x1c1424 });
-  const mouthDark = toon(0x6e2740);
+  const mouthDark = material(0x6e2740, 0.78);
 
   const root = new THREE.Group();
   root.position.y = 0.14;
@@ -147,8 +133,19 @@ function buildOceanBuddy(): MascotRig {
   }
 
   // Star badge on the bib
-  const star = mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 5), sunny, [0, -0.14, 0.92]);
-  star.rotation.x = Math.PI / 2;
+  const badge = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const angle = i * Math.PI / 5;
+    const radius = i % 2 ? 0.085 : 0.16;
+    const x = Math.sin(angle) * radius;
+    const y = Math.cos(angle) * radius;
+    if (i === 0) badge.moveTo(x, y);
+    else badge.lineTo(x, y);
+  }
+  badge.closePath();
+  const star = mesh(new THREE.ExtrudeGeometry(badge, {
+    depth: 0.02, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 3,
+  }), sunny, [0, -0.15, 0.87]);
   chest.add(star);
 
   // Red kerchief around the neck with a knot tail, like the 2D art
@@ -184,7 +181,7 @@ function buildOceanBuddy(): MascotRig {
   head.add(mesh(new THREE.SphereGeometry(0.19, 18, 12), black, [0, -0.02, 0.95], [1.18, 0.84, 0.68]));
 
   // Big glossy cartoon eyes: sclera, warm iris, deep pupil, twin catchlights
-  const iris = toon(0x5a3620);
+  const iris = material(0x5a3620, 0.26);
   const eyes = [-0.3, 0.3].map((x) => {
     const eye = new THREE.Group();
     eye.position.set(x, 0.26, 0.72);
@@ -199,18 +196,22 @@ function buildOceanBuddy(): MascotRig {
 
   // Expressive eyebrows
   for (const x of [-0.3, 0.3]) {
-    const brow = mesh(new THREE.CapsuleGeometry(0.035, 0.16, 6, 8), darkBrown, [x, 0.52, 0.6], [1, 1, 0.7]);
-    brow.rotation.z = Math.PI / 2 + (x < 0 ? -0.22 : 0.22);
+    const brow = mesh(new THREE.CapsuleGeometry(0.035, 0.16, 6, 8), darkBrown, [x, 0.555, 0.6], [1, 1, 0.7]);
+    brow.rotation.z = Math.PI / 2 + (x < 0 ? 0.14 : -0.14);
     head.add(brow);
   }
 
-  // Open singing smile with tongue
-  head.add(mesh(new THREE.SphereGeometry(0.14, 18, 12), mouthDark, [0, -0.35, 0.84], [1.4, 0.55, 0.45]));
-  head.add(mesh(new THREE.SphereGeometry(0.08, 14, 10), coral, [0, -0.38, 0.9], [1.35, 0.42, 0.45]));
+  // A curved smile sits just in front of both halves of the muzzle.
+  const smile = new THREE.Shape();
+  smile.moveTo(-0.25, -0.235);
+  smile.quadraticCurveTo(0, -0.335, 0.25, -0.235);
+  smile.bezierCurveTo(0.18, -0.56, -0.18, -0.56, -0.25, -0.235);
+  head.add(mesh(new THREE.ShapeGeometry(smile), mouthDark, [0, 0, 0.925]));
+  head.add(mesh(new THREE.SphereGeometry(0.08, 14, 10), coral, [0, -0.408, 0.928], [1.4, 0.56, 0.2]));
 
   // Blush circles
   for (const x of [-0.56, 0.56]) {
-    const blush = mesh(new THREE.SphereGeometry(0.11, 12, 10), toon(0xff9db0), [x, -0.08, 0.58], [1, 0.68, 0.25]);
+    const blush = mesh(new THREE.SphereGeometry(0.11, 12, 10), material(0xff9db0, 0.75), [x, -0.08, 0.85], [1, 0.68, 0.25]);
     blush.rotation.y = x < 0 ? -0.55 : 0.55;
     head.add(blush);
   }
@@ -223,7 +224,7 @@ function buildOceanBuddy(): MascotRig {
       [0.02, -0.2],
     ] as const) {
       const whisker = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 6), whiskerMat);
-      whisker.position.set(side * 0.52, y, 0.66);
+      whisker.position.set(side * 0.58, y, 0.89);
       whisker.rotation.z = Math.PI / 2 + side * tilt;
       whisker.rotation.y = side * 0.45;
       head.add(whisker);
@@ -963,17 +964,18 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
     camera.lookAt(0, 0, 0);
 
     // Enhanced Stage Lighting
-    scene.add(new THREE.HemisphereLight(0xe8fbff, 0x244b70, 1.9));
+    scene.add(new THREE.HemisphereLight(0xe8fbff, 0xffcca6, 1.35));
 
     const keyLight = new THREE.DirectionalLight(0xfff5ea, 3.0);
     keyLight.position.set(-4, 7, 7);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.018;
     scene.add(keyLight);
 
     const rimLight = new THREE.DirectionalLight(0x6ee8ff, 2.2);
-    rimLight.position.set(5, 2.5, 3.5);
+    rimLight.position.set(4, 3, -3.5);
     scene.add(rimLight);
 
     const fillLight = new THREE.PointLight(0xff75a0, 1.2, 12);
@@ -999,7 +1001,7 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
     ring.material.emissiveIntensity = 0.3;
     scene.add(ring);
 
-    // Soft radial glow behind the mascot + concert spotlight cone from above
+    // Soft radial glow behind the mascot
     const glowCanvas = document.createElement("canvas");
     glowCanvas.width = glowCanvas.height = 256;
     const glowCtx = glowCanvas.getContext("2d");
@@ -1026,20 +1028,6 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
       glow.renderOrder = -1;
       scene.add(glow);
     }
-
-    const spotCone = new THREE.Mesh(
-      new THREE.ConeGeometry(2.35, 6.6, 32, 1, true),
-      new THREE.MeshBasicMaterial({
-        color: 0xfff3c4,
-        transparent: true,
-        opacity: 0.09,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      })
-    );
-    spotCone.position.set(0, 1.1, -0.7);
-    scene.add(spotCone);
 
     const rig = buildOceanBuddy();
     scene.add(rig.root);
@@ -1159,7 +1147,6 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
         object.geometry.dispose();
         const materials = Array.isArray(object.material) ? object.material : [object.material];
         materials.forEach((item) => {
-          if (item instanceof THREE.MeshToonMaterial) item.gradientMap?.dispose();
           if ("map" in item && item.map instanceof THREE.Texture) item.map.dispose();
           item.dispose();
         });

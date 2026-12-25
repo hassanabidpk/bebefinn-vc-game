@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import type { Game } from "@/lib/game-library";
 import { gameMessages } from "@/lib/game-messages";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { useSpeech } from "@/hooks/use-speech";
@@ -14,13 +15,15 @@ import { NotepadScreen } from "@/components/game/notepad-screen";
 import { SpellingScreen } from "@/components/game/spelling-screen";
 import { LetterRescueScreen } from "@/components/game/letter-rescue-screen";
 import { StickerBookScreen } from "@/components/game/sticker-book-screen";
-import { DanceScreen } from "@/components/game/dance-screen";
 import { DrawScreen } from "@/components/game/draw-screen";
 import { MemoryMatchScreen } from "@/components/game/memory-match-screen";
 import { CountFeedScreen } from "@/components/game/count-feed-screen";
 import { ColoringScreen } from "@/components/game/coloring-screen";
 import { ShapeSortScreen } from "@/components/game/shape-sort-screen";
 
+const DanceScreen = dynamic(() => import("@/components/game/dance-screen").then(m => m.DanceScreen), {
+  loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
+});
 const PatternsScreen = dynamic(() => import("@/components/game/patterns-screen").then(m => m.PatternsScreen), {
   loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
 });
@@ -31,24 +34,11 @@ const ReefBuilderScreen = dynamic(() => import("@/components/game/reef-builder-s
   loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
 });
 
-type Screen =
-  | "home"
-  | "lesson"
-  | "listen"
-  | "play"
-  | "notepad"
-  | "spelling"
-  | "rescue"
-  | "dance"
-  | "draw"
-  | "match"
-  | "count"
-  | "color"
-  | "shapes"
-  | "stickers"
-  | "patterns"
-  | "builder"
-  | "dash";
+const PearlEchoScreen = dynamic(() => import("@/components/game/pearl-echo-screen").then(m => m.PearlEchoScreen), {
+  loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
+});
+
+type Screen = "home" | Exclude<Game, "numbers">;
 
 interface Route {
   screen: Screen;
@@ -64,151 +54,74 @@ export default function Home() {
   const {
     isMusicPlaying,
     playStart,
+    playPearl,
+    playTap,
     startBackgroundMusic,
     stopBackgroundMusic,
-    toggleBackgroundMusic,
   } = useGameAudio();
   const { warmUp } = useSpeech();
+
+  const [page, setPage] = useState(0);
+  const [language, setLanguage] = useState("en");
+  const [music, setMusic] = useState(true);
+  useEffect(() => setLanguage(navigator.language.startsWith("ko") ? "ko" : "en"), []);
 
   const goHome = () => {
     stopBackgroundMusic();
     setRoute({ screen: "home", index: 0 });
   };
-  const goLesson = (index = 0) => {
-    playStart();
+
+  const onMode = (mode: Game) => {
     warmUp();
-    startBackgroundMusic();
-    setRoute({ screen: "lesson", index });
-  };
-  const goListen = () => {
     playStart();
-    warmUp();
-    startBackgroundMusic();
-    setRoute({ screen: "listen", index: 0 });
-  };
-  const goPlay = () => {
-    playStart();
-    warmUp();
-    startBackgroundMusic();
-    setRoute({ screen: "play", index: 0 });
-  };
-  const goNotepad = () => {
-    playStart();
-    warmUp();
-    // No background music on notepad — letter speech needs to be clearly heard.
-    setRoute({ screen: "notepad", index: 0 });
-  };
-  const goSpelling = () => {
-    playStart();
-    warmUp();
-    // No background music — letter chant needs to be clearly heard.
-    setRoute({ screen: "spelling", index: 0 });
-  };
-  const goStickers = () => {
-    playStart();
-    warmUp();
-    // No background music — sticker names need to be clearly heard.
-    setRoute({ screen: "stickers", index: 0 });
-  };
-  const goDance = () => {
-    playStart();
-    warmUp();
-    // No background music — the dance song is the music.
-    setRoute({ screen: "dance", index: 0 });
-  };
-  const goRescue = () => {
-    playStart();
-    warmUp();
-    // Keep narration crisp while the child identifies each letter.
-    setRoute({ screen: "rescue", index: 0 });
-  };
-  const goDraw = () => {
-    playStart();
-    warmUp();
-    // No background music — step-by-step drawing narration needs to be clear.
-    setRoute({ screen: "draw", index: 0 });
-  };
-  const goMatch = () => {
-    playStart();
-    warmUp();
-    startBackgroundMusic();
-    setRoute({ screen: "match", index: 0 });
-  };
-  const goCount = () => {
-    playStart();
-    warmUp();
-    // No background music — each counted number needs to be clearly heard.
-    setRoute({ screen: "count", index: 0 });
-  };
-  const goColor = () => {
-    playStart();
-    warmUp();
-    startBackgroundMusic();
-    setRoute({ screen: "color", index: 0 });
-  };
-  const goShapes = () => {
-    playStart();
-    warmUp();
-    startBackgroundMusic();
-    setRoute({ screen: "shapes", index: 0 });
+    const screen = mode === "numbers" ? "lesson" : mode;
+    // Other modes use narration, isolated notes or their own song.
+    const withMusic = ["lesson", "listen", "play", "match", "color", "shapes"].includes(screen);
+    if (music && withMusic) {
+      if (!isMusicPlaying) startBackgroundMusic();
+    } else stopBackgroundMusic();
+    setRoute({ screen, index: mode === "numbers" ? 26 : 0 });
   };
 
-  const onMode = (
-    mode:
-      | "lesson"
-      | "listen"
-      | "play"
-      | "notepad"
-      | "spelling"
-      | "rescue"
-      | "dance"
-      | "draw"
-      | "match"
-      | "count"
-      | "color"
-      | "shapes"
-      | "patterns"
-      | "builder"
-      | "dash"
-  ) => {
-    if (mode === "patterns" || mode === "builder" || mode === "dash") {
-      playStart(); warmUp(); stopBackgroundMusic(); setRoute({ screen: mode, index: 0 });
-    }
-    else if (mode === "lesson") goLesson(0);
-    else if (mode === "listen") goListen();
-    else if (mode === "play") goPlay();
-    else if (mode === "spelling") goSpelling();
-    else if (mode === "rescue") goRescue();
-    else if (mode === "dance") goDance();
-    else if (mode === "draw") goDraw();
-    else if (mode === "match") goMatch();
-    else if (mode === "count") goCount();
-    else if (mode === "color") goColor();
-    else if (mode === "shapes") goShapes();
-    else goNotepad();
+  const toggleMusic = () => {
+    setMusic(!music);
+    if (music) stopBackgroundMusic();
+    else startBackgroundMusic();
+    playTap();
   };
 
-  // New thinking games use native responsive dimensions so phone targets are not
-  // shrunk or rotated by the legacy fixed-size iPad shell.
+  if (route.screen === "home") return (
+    <HomeScreen
+      language={language}
+      page={page}
+      onPage={next => { playTap(); setPage(next); }}
+      onMode={onMode}
+      music={music}
+      onMusic={toggleMusic}
+    />
+  );
+  if (route.screen === "color") return <ColoringScreen onHome={goHome} />;
+  if (route.screen === "dance") return <DanceScreen onHome={goHome} />;
+  if (route.screen === "echo") return <PearlEchoScreen language={language} onHome={goHome} playPearl={playPearl} />;
+  if (route.screen === "match") return <MemoryMatchScreen onHome={goHome} />;
+  if (route.screen === "count") return <CountFeedScreen onHome={goHome} />;
   if (route.screen === "patterns") return <PatternsScreen onHome={goHome} />;
   if (route.screen === "builder") return <ReefBuilderScreen onHome={goHome} />;
   if (route.screen === "dash") return <DashScreen onHome={goHome} />;
 
+  if (route.screen === "lesson") return (
+    <LessonScreen
+      index={route.index}
+      onIndex={(i) => setRoute((r) => ({ ...r, index: Math.max(0, Math.min(35, i)) }))}
+      onHome={goHome}
+      letterCase={letterCase}
+      isMusicPlaying={isMusicPlaying}
+      onToggleMusic={toggleMusic}
+    />
+  );
+
   return (
     <IpadShell>
-      {route.screen === "home" ? (
-        <HomeScreen onStart={() => goLesson(0)} onMode={onMode} onStickers={goStickers} />
-      ) : null}
-      {route.screen === "lesson" ? (
-        <LessonScreen
-          index={route.index}
-          onIndex={(i) => setRoute((r) => ({ ...r, index: Math.max(0, Math.min(35, i)) }))}
-          onHome={goHome}
-          letterCase={letterCase}
-          isMusicPlaying={isMusicPlaying}
-          onToggleMusic={toggleBackgroundMusic}
-        />
-      ) : null}
       {route.screen === "listen" ? (
         <ListenScreen onHome={goHome} letterCase={letterCase} />
       ) : null}
@@ -219,11 +132,7 @@ export default function Home() {
       {route.screen === "spelling" ? <SpellingScreen onHome={goHome} /> : null}
       {route.screen === "rescue" ? <LetterRescueScreen onHome={goHome} /> : null}
       {route.screen === "stickers" ? <StickerBookScreen onHome={goHome} /> : null}
-      {route.screen === "dance" ? <DanceScreen onHome={goHome} /> : null}
       {route.screen === "draw" ? <DrawScreen onHome={goHome} /> : null}
-      {route.screen === "match" ? <MemoryMatchScreen onHome={goHome} /> : null}
-      {route.screen === "count" ? <CountFeedScreen onHome={goHome} /> : null}
-      {route.screen === "color" ? <ColoringScreen onHome={goHome} /> : null}
       {route.screen === "shapes" ? <ShapeSortScreen onHome={goHome} /> : null}
     </IpadShell>
   );

@@ -220,7 +220,7 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [feedback, onTile, round.tiles]);
 
-  const overlay = `radial-gradient(circle at 50% 10%, ${round.target.color}55 0%, transparent 32%), linear-gradient(180deg, ${round.target.color}33 0%, #0495d9 48%, #005580 100%)`;
+  const overlay = `radial-gradient(circle at 50% 10%, ${round.target.color}55 0%, transparent 32%), linear-gradient(180deg, ${round.target.color}33 0%, #015b9440 48%, #00366e99 100%), url("/assets/images/reef.webp") center / 100% 100%`;
 
   return (
     <div className="play-screen" style={{ backgroundColor: `${round.target.color}22` }}>
