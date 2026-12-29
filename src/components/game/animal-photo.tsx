@@ -14,6 +14,19 @@ import { ANIMAL_VIDEOS } from "@/lib/animal-videos";
 // Prefer realistic AI-generated PNGs in /public/animals/ when present;
 // fall back to JPG otherwise.
 const CARD_IMAGES: Record<string, string> = {
+  Alligator: "/animals/alligator.webp",
+  Butterfly: "/animals/butterfly.webp",
+  Crow: "/animals/crow.webp",
+  Eagle: "/animals/eagle.webp",
+  Horse: "/animals/horse.webp",
+  Narwhal: "/animals/narwhal.webp",
+  Otter: "/animals/otter.webp",
+  Penguin: "/animals/penguin.webp",
+  Urchin: "/animals/urchin.webp",
+  "Ice Cream": "/assets/images/ice-cream.webp",
+  Dolphin: "/animals/dolphin.jpeg",
+  Giraffe: "/animals/giraffe.jpeg",
+  Monkey: "/animals/monkey.jpeg",
   Alpaca: "/animals/alpaca.png",
   Bear: "/animals/bear.png",
   Cat: "/animals/cat.png",
@@ -96,7 +109,6 @@ export function hasAnimalVideo(word: string) {
  *  of a photo. Useful when there's no clean licensed photo (e.g. R for
  *  Renee Princesse — Disney IP can't be redistributed). */
 const EMOJI_STICKERS: Record<string, string> = {
-  Crow: "🐦‍⬛",
   Renee: "👸",
 };
 
@@ -147,9 +159,10 @@ interface AnimalPhotoProps {
   word: string;
   color?: string;
   size?: number;
+  lazy?: boolean;
 }
 
-export function AnimalPhoto({ word, color, size = 220 }: AnimalPhotoProps) {
+export function AnimalPhoto({ word, color, size = 220, lazy = false }: AnimalPhotoProps) {
   const photoUrl = CARD_IMAGES[word];
   const emoji = EMOJI_STICKERS[word];
   if (!photoUrl && !emoji) return null;
@@ -185,7 +198,7 @@ export function AnimalPhoto({ word, color, size = 220 }: AnimalPhotoProps) {
           src={photoUrl}
           alt={word}
           draggable={false}
-          loading="lazy"
+          loading={lazy ? "lazy" : "eager"}
           style={isMascotImage ? { objectFit: "contain", padding: "6%" } : undefined}
         />
       ) : (

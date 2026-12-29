@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import type { DanceMove } from "@/lib/dance-cues";
-
-export type DemonstratedMove = DanceMove | "idle";
+import { danceCycles, jumpPose, pulse, smoothStep, type DemonstratedMove } from "@/lib/dance-motion";
 
 interface DanceMascotStageProps {
   move: DemonstratedMove;
-  actionKey: string;
+  songId: string | null;
+  phraseStart: number;
+  audioRef: React.RefObject<HTMLAudioElement | null>;
+  partnerRef: React.RefObject<HTMLDivElement | null>;
   guide: string;
   onTap: () => void;
 }
@@ -60,28 +61,13 @@ function mesh(
   const item = new THREE.Mesh(geometry, surface);
   item.position.set(...position);
   item.scale.set(...scale);
-  item.castShadow = true;
-  item.receiveShadow = true;
   return item;
-}
-
-/** Smooth Hermite interpolation */
-function smoothStep(value: number) {
-  const clamped = THREE.MathUtils.clamp(value, 0, 1);
-  return clamped * clamped * (3 - 2 * clamped);
 }
 
 /** Power ease-out for impacts */
 function easeOutQuad(t: number) {
   const clamped = THREE.MathUtils.clamp(t, 0, 1);
   return 1 - (1 - clamped) * (1 - clamped);
-}
-
-/** A zero-velocity pulse for contact, flight, and weight-transfer arcs. */
-function sinePulse(value: number, start: number, end: number) {
-  if (value <= start || value >= end) return 0;
-  const progress = (value - start) / (end - start);
-  return Math.sin(progress * Math.PI) ** 2;
 }
 
 function cycle(time: number, duration: number) {
@@ -123,7 +109,7 @@ function buildOceanBuddy(): MascotRig {
   const nap = plushTexture(false);
   const twill = plushTexture(true);
   const fabric = (color: number, map = nap) =>
-    new THREE.MeshStandardMaterial({ color, map, roughness: 0.88 });
+    new THREE.MeshLambertMaterial({ color, map });
   const fur = fabric(0xb97242);
   const cocoa = fabric(0x7d4124);
   const cream = fabric(0xffdfad);
@@ -140,15 +126,17 @@ function buildOceanBuddy(): MascotRig {
   const glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
   // Share geometry across the small facial details and finger pads.
-  const sphere = new THREE.SphereGeometry(1, 24, 16);
-  const oval = (surface: THREE.Material, at: Point, radii: Point) => mesh(sphere, surface, at, radii);
+  const sphere = new THREE.SphereGeometry(1, 18, 12);
+  const detail = new THREE.SphereGeometry(1, 12, 8);
+  const oval = (surface: THREE.Material, at: Point, radii: Point) =>
+    mesh(Math.max(...radii) < 0.18 ? detail : sphere, surface, at, radii);
   const line = (surface: THREE.Material, radius: number, points: Point[]) => {
     const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-    return mesh(new THREE.TubeGeometry(curve, 18, radius, 8), surface, [0, 0, 0]);
+    return mesh(new THREE.TubeGeometry(curve, 12, radius, 6), surface, [0, 0, 0]);
   };
   const patch = (shape: THREE.Shape, surface: THREE.Material, at: Point, bevel: number) =>
     mesh(new THREE.ExtrudeGeometry(shape, {
-      depth: 0.018, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 10,
+      depth: 0.018, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 8,
     }), surface, at);
 
   const root = new THREE.Group();
@@ -215,7 +203,7 @@ function buildOceanBuddy(): MascotRig {
   chest.add(oval(scarf, [0, 0.36, 0.69], [0.145, 0.13, 0.12]));
 
   // Sculpt a broad cheek line and blend the lighter facial mask into the coat.
-  const skull = new THREE.SphereGeometry(1, 96, 64);
+  const skull = new THREE.SphereGeometry(1, 72, 48);
   const face = skull.getAttribute("position");
   const colors = new Float32Array(face.count * 3);
   const coat = new THREE.Color(0xc37b45);
@@ -286,7 +274,6 @@ function buildOceanBuddy(): MascotRig {
         [side * 0.534, -0.275 + dy * 0.42, 1.051], [side * 0.84, -0.276 + dy, 0.954],
         [side * 1.21, -0.38 + dy * 1.65, 0.68],
       ]);
-      whisker.castShadow = false;
       head.add(whisker);
     }
   }
@@ -490,12 +477,9 @@ function resetPose(rig: MascotRig) {
 }
 
 function resetEffects(effects: DanceEffects) {
-  [...effects.clapStars, ...effects.jumpStars, ...effects.stompRings, ...effects.wiggleOrbs].forEach((item) => {
-    item.visible = false;
-    item.scale.setScalar(1);
-    const surface = item.material as THREE.MeshBasicMaterial;
-    surface.opacity = 0;
-  });
+  for (const items of [effects.clapStars, effects.jumpStars, effects.stompRings, effects.wiggleOrbs]) {
+    for (const item of items) item.visible = false;
+  }
   effects.platformRing.scale.set(1, 1, 1);
   effects.platformRing.material.emissiveIntensity = 0.25;
   effects.keyLight.intensity = 3.0;
@@ -505,13 +489,13 @@ function resetEffects(effects: DanceEffects) {
 
 function poseEffects(effects: DanceEffects, move: DemonstratedMove, time: number) {
   resetEffects(effects);
-  const platformPulse = 1 + Math.sin(time * 6.28) * 0.02;
+  const platformPulse = 1 + Math.cos(time * 4 * Math.PI) * 0.018;
   effects.platformRing.scale.setScalar(platformPulse);
 
   if (move === "clap") {
     // The burst starts at palm contact, then travels away from the hands.
-    const phase = cycle(time, 0.8);
-    const burstAge = phase >= 0.56 && phase <= 0.9 ? (phase - 0.56) / 0.34 : -1;
+    const phase = cycle(time, 1);
+    const burstAge = phase >= 0.5 && phase <= 0.86 ? (phase - 0.5) / 0.36 : -1;
     const sparkle = burstAge >= 0 ? 1 - smoothStep(burstAge) : 0;
 
     effects.clapStars.forEach((item, index) => {
@@ -533,12 +517,7 @@ function poseEffects(effects: DanceEffects, move: DemonstratedMove, time: number
     effects.platformRing.material.emissiveIntensity = 0.35 + sparkle * 1.5;
     effects.fillLight.intensity = 1.0 + sparkle * 2.5;
   } else if (move === "jump") {
-    // Flight and landing use zero-velocity curves, so no frame can snap at
-    // take-off or contact when this loops or changes moves.
-    const phase = cycle(time, 1.25);
-    const flight = sinePulse(phase, 0.31, 0.7);
-    const landing = sinePulse(phase, 0.7, 0.9);
-
+    const { flight, landing } = jumpPose(cycle(time, 1));
     effects.jumpStars.forEach((item, index) => {
       const side = item.userData.side as number;
       const offset = item.userData.offset as number;
@@ -558,9 +537,8 @@ function poseEffects(effects: DanceEffects, move: DemonstratedMove, time: number
     effects.keyLight.intensity = 3.6 + flight * 1.2;
     effects.fillLight.intensity = 1.0 + landing * 3.0;
   } else if (move === "stomp") {
-    // One planted, readable stomp on each half-beat. Rings appear only after
-    // the raised foot reaches the floor.
-    const phase = cycle(time, 1.0);
+    // The ring follows the foot down, after the knee starts to straighten.
+    const phase = cycle(time - 0.07, 1);
     effects.stompRings.forEach((item, index) => {
       const halfStart = index * 0.5;
       const local = (phase - halfStart) / 0.5;
@@ -572,11 +550,10 @@ function poseEffects(effects: DanceEffects, move: DemonstratedMove, time: number
     });
 
     const halfPhase = (phase % 0.5) / 0.5;
-    const impact = sinePulse(halfPhase, 0.7, 0.96);
+    const impact = pulse(halfPhase, 0.7, 0.96);
     effects.platformRing.material.emissiveIntensity = 0.35 + impact * 2.0;
     effects.fillLight.intensity = 1.0 + impact * 2.0;
   } else if (move === "wiggle") {
-    // 1.0s groove cycle
     effects.wiggleOrbs.forEach((item, index) => {
       const offset = item.userData.offset as number;
       const angle = time * 3.14 + offset * Math.PI * 2;
@@ -619,16 +596,15 @@ const clapPoses = ([-1, 1] as const).map(side => ({
 
 function poseMascot(
   rig: MascotRig,
-  effects: DanceEffects,
   move: DemonstratedMove,
   elapsed: number,
   reducedMotion: boolean
 ) {
   resetPose(rig);
-  const time = reducedMotion ? 0.36 : elapsed;
+  const time = reducedMotion ? 0.42 : elapsed;
 
-  // Base 120 BPM musical rhythm groove (2 beats per second = 1.0s measure)
-  const bpmFreq = Math.PI * 2 * 2; // 2 beats/sec = 120 BPM
+  // One unit of time spans two beats in both the song and free play.
+  const bpmFreq = Math.PI * 4;
   const musicBeat = Math.sin(time * bpmFreq);
   const musicBar = Math.sin(time * (bpmFreq / 2));
 
@@ -642,7 +618,7 @@ function poseMascot(
   });
 
   // Blink with a curved closed lid instead of flattening the pupil.
-  const blink = reducedMotion ? 0 : sinePulse(cycle(time, 3.9), 0.73, 0.79);
+  const blink = reducedMotion ? 0 : pulse(cycle(time, 3.9), 0.73, 0.79);
   rig.eyes.forEach((eye, i) => {
     eye.scale.y = 1 - 0.68 * blink;
     eye.visible = blink < 0.56;
@@ -650,9 +626,9 @@ function poseMascot(
   });
 
   if (move === "idle") {
-    // Upbeat dance idle groove: bouncing on balls of feet, gentle shoulder sway, head nodding
-    const bounce = Math.abs(musicBeat);
-    rig.root.position.y += bounce * 0.05;
+    // Welcome wave before playback.
+    const bounce = 0.5 - 0.5 * Math.cos(time * bpmFreq);
+    rig.root.position.y += bounce * 0.025;
     rig.body.scale.y = 1 - bounce * 0.03;
     rig.body.scale.x = 1 + bounce * 0.02;
     rig.body.scale.z = 1 + bounce * 0.02;
@@ -681,30 +657,33 @@ function poseMascot(
     // ----------------------------------------------------
     // CLAP: prepare -> open -> strike -> rebound -> settle
     // ----------------------------------------------------
-    const clapCycle = 0.8;
+    const clapCycle = 1;
     const phase = cycle(time, clapCycle);
     const ready = phase < 0.18
       ? smoothStep(phase / 0.18)
       : phase > 0.9
         ? 1 - smoothStep((phase - 0.9) / 0.1)
         : 1;
-    const clapContact = smoothStep((phase - 0.24) / 0.21) * (1 - smoothStep((phase - 0.62) / 0.25));
-    const rebound = sinePulse(phase, 0.68, 0.9);
+    const clapContact = smoothStep((phase - 0.12) / 0.28) * (1 - smoothStep((phase - 0.58) / 0.32));
+    const rebound = pulse(phase, 0.68, 0.9);
 
     // Alternating torso accents make the repeated clap feel danced rather than
     // mechanically mirrored. The accent is zero at the loop boundary.
     const alt = Math.floor(time / clapCycle) % 2 === 0 ? 1 : -1;
-    rig.root.rotation.z = alt * ready * 0.035;
-    rig.root.rotation.y = alt * ready * 0.055;
-    rig.head.rotation.z = alt * ready * 0.09;
+    const lean = Math.sin(time * Math.PI);
+    rig.body.position.x = lean * 0.1;
+    rig.body.rotation.z = -lean * 0.085;
+    rig.chest.rotation.y = lean * 0.24;
+    rig.head.rotation.z = lean * 0.11;
+    rig.head.rotation.y = -lean * 0.18;
 
     // The hands lead the contact; knees and torso answer a fraction later.
-    const bodyAccent = sinePulse(phase, 0.53, 0.78);
+    const bodyAccent = pulse(phase, 0.34, 0.76) + 0.45 * pulse(phase, 0.76, 1);
     rig.body.scale.y = 1 - bodyAccent * 0.055 + ready * 0.018;
     rig.body.scale.x = 1 + bodyAccent * 0.035;
     rig.body.scale.z = 1 + bodyAccent * 0.035;
 
-    rig.root.position.y += ready * 0.035 - bodyAccent * 0.07;
+    rig.body.position.y = ready * 0.025 - bodyAccent * 0.07;
     rig.chest.rotation.x = -ready * 0.055 + bodyAccent * 0.13;
     rig.head.rotation.x = -ready * 0.04 + bodyAccent * 0.1;
 
@@ -723,50 +702,17 @@ function poseMascot(
     rig.leftShin.rotation.x = -bodyAccent * 0.18;
     rig.rightShin.rotation.x = -bodyAccent * 0.18;
 
-    rig.tail.rotation.z = alt * ready * 0.22 - rebound * alt * 0.18;
+    rig.tail.rotation.z = lean * 0.33 - rebound * alt * 0.18;
   } else if (move === "jump") {
     // ----------------------------------------------------
     // JUMP: anticipation -> push -> flight -> absorb -> recover
     // ----------------------------------------------------
-    const jumpCycle = 1.25;
-    const phase = cycle(time, jumpCycle);
+    const phase = cycle(time, 1);
+    const { crouch, flight, launch, landing, armsUp } = jumpPose(phase);
+    const yOffset = flight * 0.73 - 0.24 * crouch - 0.22 * landing;
 
-    let crouch = 0;
-    let flight = 0;
-    let armsUp = 0;
-    let landing = 0;
-    let launch = 0;
-    let yOffset = 0;
-
-    if (phase < 0.2) {
-      const p = phase / 0.2;
-      crouch = smoothStep(p);
-      yOffset = -0.34 * crouch;
-    } else if (phase < 0.31) {
-      const p = smoothStep((phase - 0.2) / 0.11);
-      launch = p;
-      crouch = 1 - p;
-      armsUp = p;
-      yOffset = THREE.MathUtils.lerp(-0.34, 0, p);
-    } else if (phase < 0.7) {
-      const p = (phase - 0.31) / 0.39;
-      // Carry the take-off stretch into early flight instead of dropping the
-      // launch pose on the boundary. The smooth decay also preserves velocity.
-      launch = 1 - smoothStep(Math.min(p / 0.35, 1));
-      flight = Math.sin(p * Math.PI) ** 2;
-      armsUp = 1;
-      yOffset = flight * 0.96;
-    } else if (phase < 0.9) {
-      const p = (phase - 0.7) / 0.2;
-      landing = Math.sin(p * Math.PI) ** 2;
-      armsUp = 1 - smoothStep(p);
-      yOffset = -landing * 0.31;
-    }
-
-    // Every positional curve reaches zero with zero velocity at a boundary.
-    // This keeps the take-off, landing, and loop transition visually seamless.
-    const squashY = 1 - crouch * 0.18 - landing * 0.2 + launch * 0.08 + flight * 0.035;
-    const jumpTwist = Math.sin(Math.floor(time / jumpCycle) * 1.7 + 0.6) * 0.2;
+    const squashY = 1 - crouch * 0.11 - landing * 0.12 + launch * 0.045 + flight * 0.012;
+    const jumpTwist = Math.sin(Math.floor(time) * 1.7 + 0.6) * 0.2;
     rig.root.rotation.y = jumpTwist * flight;
     rig.root.rotation.z = jumpTwist * flight * 0.22;
     rig.root.position.y += yOffset;
@@ -781,8 +727,11 @@ function poseMascot(
     rig.head.rotation.x = -crouch * 0.16 + launch * 0.14 + flight * 0.16 - landing * 0.12;
     rig.leftArm.rotation.x = crouch * 0.72 - armsUp * 0.14;
     rig.rightArm.rotation.x = crouch * 0.72 - armsUp * 0.14;
-    rig.leftArm.rotation.z = THREE.MathUtils.lerp(-0.22, -2.16, armsUp);
-    rig.rightArm.rotation.z = THREE.MathUtils.lerp(0.22, 2.16, armsUp);
+    const reach = 2.12 + jumpTwist * 0.75;
+    rig.leftArm.rotation.z = THREE.MathUtils.lerp(-0.28, -reach, armsUp);
+    rig.rightArm.rotation.z = THREE.MathUtils.lerp(0.28, 4.24 - reach, armsUp);
+    rig.leftArm.rotation.y = 0.61 * armsUp;
+    rig.rightArm.rotation.y = -0.61 * armsUp;
     rig.leftArm.position.z = armsUp * 0.18;
     rig.rightArm.position.z = armsUp * 0.18;
     rig.leftForearm.rotation.z = -armsUp * 0.22 + landing * 0.42;
@@ -806,24 +755,22 @@ function poseMascot(
     // ----------------------------------------------------
     // STOMP: transfer weight -> lift -> strike -> absorb, alternating feet
     // ----------------------------------------------------
-    const stompCycle = 1.0;
-    const phase = cycle(time, stompCycle);
+    const phase = cycle(time - 0.07, 1);
 
     const isLeft = phase < 0.5;
     const stepPhase = (phase % 0.5) / 0.5;
-    const lift = sinePulse(stepPhase, 0.04, 0.7);
-    const impact = sinePulse(stepPhase, 0.7, 0.96);
+    const lift = pulse(stepPhase, 0.04, 0.7);
+    const impact = pulse(stepPhase, 0.7, 0.96);
 
     const sideSign = isLeft ? -1 : 1;
     // Shift over the planted foot before the other foot leaves the floor.
     // Multiplying by lift returns the pelvis to center before sides switch.
-    const weightShift = -sideSign * lift * 0.22;
-    rig.root.position.x = weightShift;
+    const weightShift = -sideSign * lift * 0.17;
+    rig.body.position.x = weightShift;
     rig.root.position.y += lift * 0.045 - impact * 0.075;
 
     // Pelvic tilt & torso counter-lean
-    rig.root.rotation.z = sideSign * lift * 0.12;
-    rig.body.rotation.z = -sideSign * lift * 0.1;
+    rig.body.rotation.z = sideSign * lift * 0.075;
     rig.body.rotation.y = sideSign * lift * 0.2;
 
     // Torso impact squash
@@ -872,81 +819,60 @@ function poseMascot(
     }
 
     // Head tilts with the groove & nods on impact
-    rig.head.rotation.z = -sideSign * lift * 0.08;
-    rig.head.rotation.x = -lift * 0.04 + impact * 0.1;
+    rig.head.rotation.z = -sideSign * lift * 0.17;
+    rig.head.rotation.x = -lift * 0.075 + impact * 0.14;
 
     // Tail swings in counter-balance
     rig.tail.rotation.z = -sideSign * lift * 0.52 + sideSign * impact * 0.16;
-  } else if (move === "wiggle") {
-    // ----------------------------------------------------
-    // WIGGLE: planted hips, counter-rotating spine, delayed arm wave
-    // ----------------------------------------------------
-    const wiggleCycle = 1.0;
-    const phase = cycle(time, wiggleCycle) * Math.PI * 2;
+    const forward = isLeft ? rig.rightForearm : rig.leftForearm;
+    forward.rotation.x = -0.85 * lift;
+    rig.chest.rotation.y = sideSign * lift * 0.23;
+  } else {
+    // Step-touch through the instrumental lead-in. During the wiggle the
+    // hips lead, followed by the shoulders, then a loose wrist flick.
+    const big = move === "wiggle";
+    const phase = time * Math.PI * 2;
+    const sway = Math.sin(phase);
+    const roll = Math.sin(phase - 0.48);
+    const dip = 0.5 + 0.5 * Math.cos(phase * 2 - 0.4);
+    const travel = big ? 0.24 : 0.15;
+    rig.body.position.x = travel * sway;
+    rig.body.position.y = -0.075 * dip;
+    rig.body.rotation.y = -roll * 0.29;
+    rig.body.rotation.z = roll * 0.12;
+    rig.chest.rotation.z = -sway * (big ? 0.28 : 0.18);
+    rig.chest.rotation.y = sway * 0.18;
+    rig.head.rotation.z = Math.sin(phase - 1.1) * 0.16;
+    rig.head.rotation.x = 0.07 * musicBeat;
+    rig.head.rotation.y = 0.13 * roll;
+    rig.tail.rotation.z = -0.53 * Math.sin(phase - 0.9);
 
-    const swayX = Math.sin(phase);
-    const swayZ = Math.sin(phase * 2) * 0.5;
-    const counterSway = Math.sin(phase + Math.PI * 0.6);
-    const leftWeight = (1 + swayX) * 0.5;
-    const rightWeight = 1 - leftWeight;
+    for (const side of [-1, 1]) {
+      const arm = side < 0 ? rig.leftArm : rig.rightArm;
+      const elbow = side < 0 ? rig.leftForearm : rig.rightForearm;
+      const hand = side < 0 ? rig.leftHand : rig.rightHand;
+      const hip = side < 0 ? rig.leftLeg : rig.rightLeg;
+      const knee = side < 0 ? rig.leftShin : rig.rightShin;
+      const foot = side < 0 ? rig.leftFoot : rig.rightFoot;
+      const wave = side * roll;
+      const up = (1 + wave) / 2;
+      arm.rotation.z = side * (big ? 1.09 + wave * 0.64 : 0.62 + wave * 0.36);
+      arm.rotation.x = -0.38 - 0.34 * up;
+      arm.rotation.y = -side * 0.43 * up;
+      elbow.rotation.z = (big ? 0.6 : 0.32) * Math.sin(phase - 1);
+      elbow.rotation.x = -0.3 - 0.27 * up;
+      hand.rotation.z = Math.sin(phase - 1.55) * 0.41;
+      hand.rotation.y = side * 0.23 * musicBeat;
 
-    // The pelvis travels less than the shoulders, keeping both feet visually
-    // planted while weight rolls from one leg to the other.
-    rig.root.position.x = swayX * 0.18;
-    rig.root.position.z = swayZ * 0.09;
-    rig.root.position.y -= (0.5 + swayZ * 0.5) * 0.045;
-    rig.root.rotation.z = swayX * 0.14;
-    rig.root.rotation.y = swayX * 0.24;
-
-    // Pelvis, rib cage, and head counter-rotate in a natural S-curve.
-    rig.body.rotation.y = -swayX * 0.28;
-    rig.body.rotation.z = -swayX * 0.1;
-    rig.chest.rotation.y = -swayX * 0.16;
-    rig.chest.rotation.z = counterSway * 0.12;
-
-    // Head groove & delayed tilt
-    rig.head.rotation.z = -counterSway * 0.13;
-    rig.head.rotation.y = counterSway * 0.1;
-    rig.head.rotation.x = Math.sin(phase * 2) * 0.045;
-
-    // Undulating Hula / Dance Wave Arms (Shoulder -> Elbow -> Wrist phase delay)
-    const armWaveL = Math.sin(phase);
-    const armWaveR = Math.sin(phase + Math.PI);
-    const forearmWaveL = Math.sin(phase - Math.PI / 3);
-    const forearmWaveR = Math.sin(phase + Math.PI - Math.PI / 3);
-    const wristWaveL = Math.sin(phase - (Math.PI * 2) / 3);
-    const wristWaveR = Math.sin(phase + Math.PI - (Math.PI * 2) / 3);
-
-    rig.leftArm.rotation.z = -0.61 + armWaveL * 0.29;
-    rig.rightArm.rotation.z = 0.61 + armWaveR * 0.29;
-    rig.leftArm.rotation.x = -0.23 + forearmWaveL * 0.24;
-    rig.rightArm.rotation.x = -0.23 + forearmWaveR * 0.24;
-
-    rig.leftForearm.rotation.z = 0.55 + forearmWaveL * 0.32;
-    rig.rightForearm.rotation.z = -0.55 - forearmWaveR * 0.32;
-    rig.leftForearm.position.z = 0.12 + armWaveL * 0.14;
-    rig.rightForearm.position.z = 0.12 + armWaveR * 0.14;
-
-    rig.leftHand.rotation.y = wristWaveL * 0.38;
-    rig.rightHand.rotation.y = wristWaveR * 0.38;
-    rig.leftHand.rotation.z = wristWaveL * 0.28;
-    rig.rightHand.rotation.z = wristWaveR * 0.28;
-
-    // The unloaded heel lifts while the supporting knee softens. This small
-    // foot action is what makes the upper-body wiggle feel grounded.
-    rig.leftLeg.rotation.x = rightWeight * 0.1;
-    rig.rightLeg.rotation.x = leftWeight * 0.1;
-    rig.leftShin.rotation.x = -rightWeight * 0.12;
-    rig.rightShin.rotation.x = -leftWeight * 0.12;
-    rig.leftLeg.rotation.z = Math.max(0, swayX) * 0.11;
-    rig.rightLeg.rotation.z = -Math.max(0, -swayX) * 0.11;
-    rig.leftFoot.rotation.x = rightWeight * 0.13;
-    rig.rightFoot.rotation.x = leftWeight * 0.13;
-    rig.leftFoot.rotation.z = -Math.max(0, swayX) * 0.18;
-    rig.rightFoot.rotation.z = Math.max(0, -swayX) * 0.18;
-
-    rig.tail.rotation.z = -swayX * 0.46;
-    rig.tail.rotation.y = swayZ * 0.38;
+      // Let the unweighted foot tap while the opposite sole stays planted.
+      const lift = Math.max(0, -side * sway) ** 2;
+      hip.position.x += travel * sway * 0.74;
+      hip.rotation.z = -travel * sway * 0.74 + side * 0.14 * lift;
+      hip.rotation.x = -0.2 * dip - 0.41 * lift;
+      knee.rotation.x = 0.38 * dip + 0.7 * lift;
+      foot.rotation.x = -0.18 * dip - 0.21 * lift;
+      foot.rotation.z = -hip.rotation.z + side * lift * 0.12;
+    }
   }
 
   // Slow incommensurate drift so the pose never freezes into an exact loop
@@ -958,8 +884,6 @@ function poseMascot(
     rig.chest.rotation.y += drift2 * 0.035;
     rig.root.rotation.y += drift * 0.03;
   }
-
-  poseEffects(effects, move, time);
 }
 
 // The paws and toes are scaled unit spheres. The vertical radius of each
@@ -974,18 +898,18 @@ function soleHeight(foot: THREE.Group) {
   return lowest;
 }
 
-export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotStageProps) {
+export function DanceMascotStage({
+  move, songId, phraseStart, audioRef, partnerRef, guide, onTap,
+}: DanceMascotStageProps) {
   const containerRef = useRef<HTMLSpanElement | null>(null);
-  const moveRef = useRef<DemonstratedMove>(move);
-  const startedAtRef = useRef(0);
+  const motion = useRef({ move, songId, phraseStart, changedAt: 0 });
   const requestRenderRef = useRef<() => void>(() => undefined);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    moveRef.current = move;
-    startedAtRef.current = performance.now() / 1000;
+    motion.current = { move, songId, phraseStart, changedAt: performance.now() / 1000 };
     requestRenderRef.current();
-  }, [actionKey, move]);
+  }, [move, songId, phraseStart]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -1002,8 +926,6 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.92;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
@@ -1021,11 +943,6 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
 
     const keyLight = new THREE.DirectionalLight(0xfff5ea, 3.0);
     keyLight.position.set(-4, 7, 7);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.018;
-    keyLight.shadow.intensity = 0.48;
     scene.add(keyLight);
 
     const rimLight = new THREE.DirectionalLight(0x6ee8ff, 2.2);
@@ -1042,7 +959,6 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
       material(0xffdc58, 0.6),
       [0, -2.18, 0]
     );
-    platform.receiveShadow = true;
     scene.add(platform);
 
     const ring = mesh(
@@ -1055,7 +971,15 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
     ring.material.emissiveIntensity = 0.3;
     scene.add(ring);
 
-    // Soft radial glow behind the mascot
+    // Share one feathered texture between the backlight and the contact
+    // shadow. This avoids a second geometry pass for every moving joint.
+    const shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.95, 0.34),
+      new THREE.MeshBasicMaterial({ color: 0x662451, transparent: true, depthWrite: false }),
+    );
+    shadow.position.set(0, -2.066, 0.66);
+    shadow.renderOrder = 1;
+    scene.add(shadow);
     const glowCanvas = document.createElement("canvas");
     glowCanvas.width = glowCanvas.height = 256;
     const glowCtx = glowCanvas.getContext("2d");
@@ -1068,6 +992,7 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
       glowCtx.fillStyle = grad;
       glowCtx.fillRect(0, 0, 256, 256);
       glowTexture = new THREE.CanvasTexture(glowCanvas);
+      shadow.material.map = glowTexture;
       const glow = new THREE.Mesh(
         new THREE.PlaneGeometry(6.4, 6.4),
         new THREE.MeshBasicMaterial({
@@ -1088,15 +1013,13 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
     const effects = buildDanceEffects(scene, ring, { keyLight, rimLight, fillLight });
     setReady(true);
 
-    // Per-joint lag smoothing: poseMascot writes the target pose, then each joint
-    // eases toward it at its own response rate. Snappy joints (hands, feet) keep
-    // beat impacts crisp; floppy parts (tail, ears, head) trail behind for natural
-    // follow-through, and move changes crossfade instead of snapping.
+    // Crossfade live poses, then let wrists, ears and tail follow through
+    // at different rates. All interpolation storage is reused across frames.
     const jointLags: [THREE.Object3D, number][] = [
-      [rig.root, 16],
-      [rig.body, 12],
-      [rig.chest, 9],
-      [rig.head, 7],
+      [rig.root, 23],
+      [rig.body, 17],
+      [rig.chest, 13],
+      [rig.head, 11],
       [rig.leftArm, 23],
       [rig.rightArm, 23],
       [rig.leftForearm, 14],
@@ -1113,42 +1036,70 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
       [rig.ears[0], 6],
       [rig.ears[1], 6],
     ];
-    const jointStates = new Map<
-      THREE.Object3D,
-      { pos: THREE.Vector3; quat: THREE.Quaternion; scl: THREE.Vector3 }
-    >();
-    const smoothJoints = (dt: number) => {
-      for (const [joint, response] of jointLags) {
-        const state = jointStates.get(joint);
-        if (!state) {
-          jointStates.set(joint, {
-            pos: joint.position.clone(),
-            quat: joint.quaternion.clone(),
-            scl: joint.scale.clone(),
-          });
-          continue;
-        }
-        const blend = 1 - Math.exp(-response * dt);
-        state.pos.lerp(joint.position, blend);
-        state.quat.slerp(joint.quaternion, blend);
-        state.scl.lerp(joint.scale, blend);
-        joint.position.copy(state.pos);
-        joint.quaternion.copy(state.quat);
-        joint.scale.copy(state.scl);
+    const joints = jointLags.map(([joint, rate]) => ({
+      joint, rate,
+      fromPosition: new THREE.Vector3(),
+      fromRotation: new THREE.Quaternion(),
+      fromScale: new THREE.Vector3(),
+      position: new THREE.Vector3(),
+      rotation: new THREE.Quaternion(),
+      scale: new THREE.Vector3(),
+    }));
+    let lastMotion = motion.current;
+    let lastCycles = 0;
+    let outgoing: { move: DemonstratedMove; cycles: number } | null = null;
+    let initialized = false;
+    const animate = (cycles: number, dt: number, elapsed: number) => {
+      const current = motion.current;
+      if (lastMotion !== current && initialized) {
+        outgoing = { move: lastMotion.move, cycles: lastCycles };
       }
+      lastMotion = current;
+      lastCycles = cycles;
+      const mix = smoothStep(elapsed / 0.28);
+      if (mix === 1 || reducedMotion) outgoing = null;
+      if (outgoing) {
+        outgoing.cycles += dt;
+        poseMascot(rig, outgoing.move, outgoing.cycles, false);
+        for (const state of joints) {
+          state.fromPosition.copy(state.joint.position);
+          state.fromRotation.copy(state.joint.quaternion);
+          state.fromScale.copy(state.joint.scale);
+        }
+      }
+      poseMascot(rig, current.move, cycles, reducedMotion);
+      poseEffects(effects, current.move, reducedMotion ? 0.42 : cycles);
+      for (const state of joints) {
+        const { joint, rate, position, rotation, scale } = state;
+        if (outgoing) {
+          joint.position.lerp(state.fromPosition, 1 - mix);
+          joint.quaternion.slerp(state.fromRotation, 1 - mix);
+          joint.scale.lerp(state.fromScale, 1 - mix);
+        }
+        const blend = initialized && !reducedMotion ? 1 - Math.exp(-rate * dt) : 1;
+        joint.position.copy(position.lerp(joint.position, blend));
+        joint.quaternion.copy(rotation.slerp(joint.quaternion, blend));
+        joint.scale.copy(scale.lerp(joint.scale, blend));
+      }
+      initialized = true;
     };
 
     let requestRender = () => undefined;
+    let pixelBudget = 360_000;
+    let slowFrames = 0;
+    let samples = 0;
     const resize = () => {
       const width = Math.max(container.clientWidth, 1);
       const height = Math.max(container.clientHeight, 1);
       const bounds = container.getBoundingClientRect();
       const visualScale = Math.sqrt((bounds.width * bounds.height) / (width * height)) || 1;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio * visualScale, 2));
+      // Bound fill cost for high-DPI tablets without changing CSS dimensions.
+      const density = Math.sqrt(pixelBudget / (width * height));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio * visualScale, 1.5, density));
       renderer.setSize(width, height, false);
       // Leave room for the stretch and the upward travel at the jump apex.
-      const frameTop = 4.66;
-      const frameBottom = -2.6;
+      const frameTop = 4.36;
+      const frameBottom = -2.4;
       const halfWidth = ((frameTop - frameBottom) / 2) * (width / height);
       camera.left = -halfWidth;
       camera.right = halfWidth;
@@ -1164,16 +1115,48 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
 
     let frame = 0;
     let lastFrameAt = 0;
+    let partnerY = 0;
+    let partnerTilt = 0;
     const render = () => {
       frame = 0;
       const now = performance.now() / 1000;
       const dt = lastFrameAt ? Math.min(now - lastFrameAt, 0.05) : 1 / 60;
       lastFrameAt = now;
-      poseMascot(rig, effects, moveRef.current, now - startedAtRef.current, reducedMotion);
-      if (!reducedMotion) smoothJoints(dt);
+      const current = motion.current;
+      const elapsed = Math.max(0, now - current.changedAt);
+      const audio = audioRef.current;
+      const cycles = current.songId && audio
+        ? danceCycles(current.songId, audio.currentTime, current.phraseStart)
+        : elapsed;
+      animate(cycles, dt, elapsed);
+      // If the device repeatedly misses frames, reduce only the backing
+      // resolution. Never change the stage layout or speed up the music.
+      if (!reducedMotion && pixelBudget > 200_000) {
+        if (dt > 0.024) slowFrames++;
+        if (++samples === 60) {
+          if (slowFrames >= 6 && renderer.domElement.width * renderer.domElement.height > pixelBudget * 0.7) {
+            pixelBudget = Math.max(200_000, pixelBudget * 0.75);
+            resize();
+          }
+          samples = slowFrames = 0;
+        }
+      }
       // Apply the floor constraint after joint smoothing, leaving flight free.
       const floor = Math.min(soleHeight(rig.leftFoot), soleHeight(rig.rightFoot));
       rig.root.position.y += Math.max(0, ring.position.y - floor);
+      const air = THREE.MathUtils.clamp(floor - ring.position.y, 0, 1);
+      shadow.position.x = rig.root.position.x;
+      shadow.scale.x = 1 - air * 0.33;
+      shadow.material.opacity = 0.5 - air * 0.34;
+      const partner = partnerRef.current;
+      if (partner) {
+        // Keep the partner on the same beat through taps and song changes.
+        const bounce = 0.5 - 0.5 * Math.cos(cycles * 4 * Math.PI);
+        const follow = 1 - Math.exp(-dt * 14);
+        partnerY += (-(air * 32 + bounce * 9) - partnerY) * follow;
+        partnerTilt += (Math.sin(cycles * Math.PI * 2) * 8 - partnerTilt) * follow;
+        partner.style.transform = reducedMotion ? "" : `translateY(${partnerY}%) rotate(${partnerTilt}deg)`;
+      }
       renderer.render(scene, camera);
       if (!reducedMotion) frame = requestAnimationFrame(render);
     };
@@ -1182,7 +1165,6 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
     };
     const onMotionChange = (event: MediaQueryListEvent) => {
       reducedMotion = event.matches;
-      startedAtRef.current = performance.now() / 1000;
       if (frame) {
         cancelAnimationFrame(frame);
         frame = 0;
@@ -1214,7 +1196,7 @@ export function DanceMascotStage({ move, actionKey, guide, onTap }: DanceMascotS
       renderer.forceContextLoss();
       renderer.domElement.remove();
     };
-  }, []);
+  }, [audioRef, partnerRef]);
 
   return (
     <button

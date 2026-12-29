@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getReadableRescueColor } from "@/lib/letter-rescue-data";
+import { getLibraryMessages, type Game } from "@/lib/game-library";
 import { spellingWords } from "@/lib/spelling-data";
 import { getStandaloneLetterSpeech } from "@/lib/tts-phrases";
 import { getDanceMovePhrase, getStickerPhrase } from "@/lib/game-speech";
@@ -15,10 +17,13 @@ const ALPHABET = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 import { STICKER_ANIMALS } from "@/lib/sticker-animals";
 
 interface StickerBookScreenProps {
+  language: string;
+  onMode: (game: Game) => void;
   onHome: () => void;
 }
 
-export function StickerBookScreen({ onHome }: StickerBookScreenProps) {
+export function StickerBookScreen({ onHome, language, onMode }: StickerBookScreenProps) {
+  const m = getLibraryMessages(language);
   // Load on the client only, after mount, so SSR and hydration agree.
   const [progress, setProgress] = useState<StickerProgress>(emptyProgress);
   useEffect(() => {
@@ -43,7 +48,7 @@ export function StickerBookScreen({ onHome }: StickerBookScreenProps) {
       <header className="sticker-book-header">
         <button className="icon-btn" onClick={onHome} aria-label="Back home">←</button>
         <div className="progress-pill">
-          <span className="progress-letter">⭐ My Stickers</span>
+          <span className="progress-letter">⭐ {m.stickers}</span>
         </div>
         <div className="score-pill">
           <span className="star">⭐</span>
@@ -53,7 +58,7 @@ export function StickerBookScreen({ onHome }: StickerBookScreenProps) {
 
       <div className="sticker-book-shelves">
         <section className="sticker-shelf">
-          <h2 className="sticker-shelf-title">🐾 Animal friends</h2>
+          <h2 className="sticker-shelf-title">🐾 {m.friends}<button onClick={() => onMode("dance")}>{m.games.dance} ▶</button></h2>
           <div className="sticker-grid sticker-grid-animals">
             {STICKER_ANIMALS.map((animal) => {
               const earned = progress.rideAnimals.includes(animal.word);
@@ -67,8 +72,8 @@ export function StickerBookScreen({ onHome }: StickerBookScreenProps) {
                   disabled={!earned}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={animal.photo} alt="" draggable={false} />
-                  <span className="sticker-card-label" style={{ color: earned ? animal.color : undefined }}>
+                  <img loading="lazy" src={animal.photo} alt="" draggable={false} />
+                  <span className="sticker-card-label" style={{ color: earned ? getReadableRescueColor(animal.color) : undefined }}>
                     {earned ? animal.word : "?"}
                   </span>
                 </button>
@@ -78,7 +83,7 @@ export function StickerBookScreen({ onHome }: StickerBookScreenProps) {
         </section>
 
         <section className="sticker-shelf">
-          <h2 className="sticker-shelf-title">🫧 Rescued letters</h2>
+          <h2 className="sticker-shelf-title">🫧 {m.rescued}<button onClick={() => onMode("rescue")}>{m.games.rescue} ▶</button></h2>
           <div className="sticker-grid sticker-grid-letters">
             {ALPHABET.map((letter) => {
               const earned = progress.rescueLetters.includes(letter);
@@ -102,7 +107,7 @@ export function StickerBookScreen({ onHome }: StickerBookScreenProps) {
         </section>
 
         <section className="sticker-shelf">
-          <h2 className="sticker-shelf-title">🔤 Spelled words</h2>
+          <h2 className="sticker-shelf-title">🔤 {m.words}<button onClick={() => onMode("spelling")}>{m.games.spelling} ▶</button></h2>
           <div className="sticker-grid sticker-grid-words">
             {spellingWords.map((entry) => {
               const earned = progress.spellWords.includes(entry.word);
@@ -119,8 +124,8 @@ export function StickerBookScreen({ onHome }: StickerBookScreenProps) {
                   aria-label={earned ? entry.word : "Locked sticker"}
                   disabled={!earned}
                 >
-                  <AnimalPhoto word={entry.word} color={entry.color} size={84} />
-                  <span className="sticker-card-label" style={{ color: earned ? entry.color : undefined }}>
+                  <AnimalPhoto lazy word={entry.word} color={entry.color} size={84} />
+                  <span className="sticker-card-label" style={{ color: earned ? getReadableRescueColor(entry.color) : undefined }}>
                     {earned ? entry.word : "?"}
                   </span>
                 </button>
@@ -130,7 +135,7 @@ export function StickerBookScreen({ onHome }: StickerBookScreenProps) {
         </section>
 
         <section className="sticker-shelf">
-          <h2 className="sticker-shelf-title">🕺 Dance moves</h2>
+          <h2 className="sticker-shelf-title">🕺 {m.moves}<button onClick={() => onMode("dance")}>{m.games.dance} ▶</button></h2>
           <div className="sticker-grid sticker-grid-moves">
             {DANCE_MOVES.map((move) => {
               const earned = progress.danceMoves.includes(move.id);

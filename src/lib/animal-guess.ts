@@ -36,3 +36,17 @@ export function pickAnimalTargetIndex(
 
   return candidates[Math.floor(random() * candidates.length)];
 }
+
+// Start with a pair. Every picture on a board needs a different keyboard shortcut.
+export function animalChoices<T extends AnimalGuessOption>(
+  pool: readonly T[], target: number, wins: number, random = Math.random
+) {
+  const choices = [pool[target]];
+  const count = Math.min(4, 2 + Math.floor(wins / 2));
+  while (choices.length < count) {
+    const candidates = pool.filter(item => !choices.some(tile => tile.letter === item.letter));
+    if (!candidates.length) break;
+    choices.push(candidates[Math.floor(random() * candidates.length)]);
+  }
+  return choices;
+}

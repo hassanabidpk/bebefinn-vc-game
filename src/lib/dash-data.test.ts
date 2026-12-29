@@ -30,6 +30,8 @@ describe("Dino & Truck Dash", () => {
     expect(dashDuration(0)).toBe(7);
     expect(dashDuration(3)).toBeLessThan(dashDuration(0));
     expect(dashDuration(100)).toBe(3.2);
+    expect(dashDuration(5, 1)).toBeGreaterThan(dashDuration(5));
+    expect(dashDuration(0, 8)).toBe(10);
   });
   it("uses a short spoken prompt", () => {
     const wave = buildWave(0, () => 0);

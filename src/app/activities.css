@@ -1,0 +1,307 @@
+/* Use real viewport pixels for hands, type and canvas input in both orientations. */
+.activities { position: fixed; inset: 0; overflow: hidden; }
+.activities > div:not(.letter-rescue-screen) { padding: clamp(8px, 2vmin, 22px); }
+.activities header {
+  display: flex; align-items: center; gap: clamp(5px, 1.5vmin, 14px);
+  width: 100%; max-width: 1100px; margin-inline: auto; justify-content: space-between; flex-shrink: 0;
+}
+.activities .icon-btn, .activities .prompt-speak, .activities .shapes-screen .icon-btn {
+  flex: none; width: 64px; height: 64px; font-size: 28px;
+  background: white; color: #005580; padding: 0;
+}
+.activities .progress-pill {
+  flex: 1; min-width: 0; padding: 9px 14px; text-align: center;
+  background: #053969dd;
+}
+.activities .progress-pill-row { justify-content: space-evenly; gap: 4px; flex-wrap: wrap; }
+.activities .progress-pill :is(.progress-letter,.progress-count) {
+  font-size: clamp(16px, 3vmin, 26px); color: white; line-height: 1.1;
+}
+.activities .score-pill { padding: 6px 10px; gap: 4px; font-size: clamp(16px,3vmin,24px); }
+.activities header > div:empty { display: none; }
+.activities button:focus-visible { outline: 5px solid #ffde36; outline-offset: 2px; }
+.activities :is(.draw-picker,.notepad-keyboard,.sticker-book-shelves,.notepad-paper) {
+  overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
+}
+.reef-movie {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 10; object-fit: contain; border: 5px solid white;
+  border-radius: 32px; background: #014c79;
+}
+
+/* Animal Hunt */
+.activities .play-prompt-row { margin: 8px auto; }
+.activities .prompt-bubble { padding: 0 0 0 14px; gap: 8px; font-size: clamp(16px, 3vmin, 26px); }
+.activities .target-letter { font-size: clamp(24px, 5vmin, 40px); color: #005580; }
+.activities .play-grid-animals {
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
+  gap: 2.5vmin; padding: 0; min-height: 0; max-width: none; container-type: size;
+}
+.activities .play-tile-animal {
+  --photo: min(38cqw, 46cqh - 58px, 260px);
+  padding: 1.5vmin; gap: 1.5vmin; width: min(48cqw, 330px);
+  border-radius: clamp(20px, 5vmin, 42px);
+}
+.activities .play-tile-label {
+  font-size: clamp(16px, 4vmin, 32px); color: #064873;
+}
+.activities .play-tile-animal.guided {
+  border-color: #ffe760; background: #fffbd7;
+  box-shadow: 0 0 0 5px white, 0 0 24px 6px #ffe772;
+}
+.activities .play-tile.wrong { background: #d5f5ff; border-color: #fff; }
+.activities .animal-photo-wrap { width: var(--photo) !important; height: var(--photo) !important; }
+@container (aspect-ratio > 1) {
+  .activities .play-tile-animal { --photo: min(18cqw, 65cqh, 240px); width: min(23cqw, 320px); }
+  .activities .play-grid-animals[data-count="2"] .play-tile-animal {
+    --photo: min(33cqw, 65cqh, 330px); width: min(42cqw, 410px);
+  }
+}
+@container (aspect-ratio < 0.85) {
+  .activities .play-grid-animals[data-count="2"] .play-tile-animal {
+    --photo: min(60cqw, 46cqh - 68px, 300px); width: min(78cqw, 420px);
+  }
+}
+
+/* Listen Along */
+.activities .listen-stage { inset: 78px 0 0; padding: 8px 4vw 16px; gap: 2vmin; }
+.listen-card {
+  --photo: min(40vw, 38dvh, 350px);
+  display: flex; align-items: center; justify-content: center; gap: 5vmin;
+  cursor: pointer; border-radius: 48px;
+}
+.activities .listen-letter { font-size: var(--photo); }
+.activities .listen-word {
+  background: #003666db; padding: .1em .75em; border-radius: 40px;
+  font-size: clamp(26px, 6vmin, 56px); text-align: center;
+}
+.activities .alphabet-strip { display: grid; grid-template-columns: repeat(13,1fr); background: #07325ebf; }
+.activities .strip-letter { width: clamp(16px, 5vmin, 32px); height: auto; font-size: clamp(14px, 4vmin, 24px); }
+@media (orientation: portrait) {
+  .listen-card { flex-direction: column; --photo: min(55vw, 26dvh); gap: 1vmin; }
+  .activities .listen-letter { font-size: 18dvh; }
+}
+
+/* Spelling */
+.activities .spelling-body { padding: 8px 0; gap: 3vmin; min-height: 0; }
+.activities .spelling-photo { --photo: min(54vw, 32dvh, 290px); }
+.activities .spelling-slots { gap: 1vmin; flex-wrap: nowrap; }
+.activities .spelling-slot {
+  width: min(16vw, 11dvh, 88vw / var(--slots)); height: min(18vw, 12dvh);
+  font-size: min(11vw, 8dvh, 65vw / var(--slots)); border-radius: 2vmin;
+}
+.spelling-guide { color: #275572; }
+.activities .spelling-slot.next { background: #fff7cb; }
+.activities .notepad-char { min-width: 64px; min-height: 64px; font-size: clamp(58px, 11vmin, 96px); }
+.activities .spelling-bank { gap: 2vmin; flex-wrap: wrap; justify-content: center; max-width: 100%; }
+.activities .spelling-tile {
+  width: clamp(64px, 16vmin, 100px); height: clamp(64px, 16vmin, 100px);
+  padding: 0; border-radius: 20px; font-size: clamp(32px, 10vmin, 64px);
+}
+
+/* Writing and collecting */
+.activities .notepad-keyboard {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(64px,1fr));
+  max-width: 990px; max-height: 58dvh; gap: 10px; padding: 10px; scroll-padding: 12px;
+}
+.activities .notepad-row { display: contents; }
+.activities .notepad-key { min-width: 64px; min-height: 64px; padding: 4px; }
+.activities .notepad-paper { margin: 10px auto; padding: 12px; }
+.activities .notepad-placeholder { font-size: clamp(18px,4vmin,32px); }
+.activities .sticker-book-shelves { width: 100%; max-width: 1100px; margin: auto; }
+.activities .sticker-shelf-title {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: clamp(16px, 3.8vmin, 28px); padding-left: 10px;
+  background: #063464d9; border-radius: 26px;
+}
+.sticker-shelf-title button {
+  min-height: 64px; border: 4px solid white; border-radius: 25px;
+  background: #ffe565; color: #053761; font-size: .85em; padding: 0 12px; cursor: pointer;
+}
+.activities .sticker-grid { justify-content: center; gap: 10px; }
+.activities .sticker-card { width: clamp(92px, 28vw, 128px); --photo: min(20vw, 84px); }
+.activities .sticker-card img { width: var(--photo); height: var(--photo); }
+.activities .sticker-letter { width: 64px; height: 64px; }
+
+/* Shape Sort */
+.activities .shapes-screen { background: linear-gradient(#00aaff44,#00459388), var(--reef) center / 100% 100%; }
+.activities .shapes-body { --size: clamp(64px, min(25vw, 26dvh), 168px); gap: 22px; }
+.activities :is(.shapes-board,.shapes-tray) {
+  min-width: 0; min-height: 0; flex-wrap: wrap; max-width: 100%;
+  padding: 2vmin; gap: 2vmin; border-radius: 7vmin;
+}
+.activities :is(.shapes-hole,.shapes-tray-slot,.shapes-piece,.shapes-next-btn) {
+  width: var(--size); height: var(--size); padding: 0;
+}
+.activities .shapes-tray { width: fit-content; }
+.activities .shapes-tray-slot { position: relative; }
+@media (orientation: landscape) {
+  .activities .shapes-body { --size: clamp(64px, min(16vw, 27dvh), 164px); }
+}
+@media (orientation: portrait) {
+  .activities .shapes-body:not([data-count="3"]) { --size: clamp(64px, min(25vw, 16dvh), 156px); }
+  .activities :is(.shapes-board,.shapes-tray) { max-width: min(100%, 560px); }
+}
+
+/* Letter Rescue. The row width also sets the 3D bubble spacing. */
+.activities .rescue-header { padding: 10px; }
+.activities .rescue-title-pill { min-width: 0; padding: 4px 10px; }
+.activities .rescue-title-pill strong { font-size: clamp(15px,4vmin,22px); }
+.activities .rescue-options {
+  --count: 3; --row: min(96vw, 146dvh);
+  width: var(--row); grid-template-columns: repeat(var(--count),1fr); justify-items: center;
+}
+.activities .rescue-options[data-option-count="4"] { --count: 4; }
+.activities .rescue-options[data-option-count="5"] { --count: 5; }
+.activities .rescue-options .rescue-letter-button {
+  --diameter: max(64px, var(--row) * .78 / var(--count));
+  width: var(--diameter); height: var(--diameter); font-size: calc(var(--diameter) * .63);
+  background: radial-gradient(circle at 32% 14%,white,#ffffffdc 70%,#cafaffce);
+}
+.activities .rescue-prompt { max-width: 96%; font-size: clamp(20px,5vw,32px); padding: 6px 14px; }
+.activities .rescue-prompt span strong { font-size: clamp(20px,5vw,31px); }
+.activities .rescue-reef { gap: 1vmin; padding: 8px; bottom: 3vmin; }
+.activities .rescue-reef-label { white-space: nowrap; }
+.activities .rescue-pearl { width: clamp(32px,9vmin,48px); height: clamp(32px,9vmin,48px); }
+.activities .rescue-complete-card { max-height: 94dvh; max-width: 94vw; overflow-y: auto; padding: 16px; }
+.activities .rescue-complete-letters span { width: min(10vw,60px); height: min(10vw,60px); }
+@media (max-width: 510px) {
+  .activities .rescue-reef-label, .activities .rescue-title-pill > span:first-child { display: none; }
+  .activities .rescue-complete-actions { flex-direction: column; }
+  .activities .notepad-screen .progress-letter { display: none; }
+}
+@media (max-height: 510px) {
+  .activities .rescue-title-pill, .activities .alphabet-strip { display: none; }
+  .activities .rescue-header { justify-content: space-between; }
+  .activities .rescue-prompt { top: 8px; min-height: 64px; max-width: 68vw; }
+  .activities .rescue-prompt > strong { font-size: 44px; }
+  .activities .rescue-prompt-emoji { font-size: 36px; }
+  .activities .rescue-reef { min-height: 0; padding: 5px; }
+  .activities .listen-stage { gap: 1vmin; padding: 0 0 10px; }
+  .activities .listen-card { --photo: 33dvh; }
+  .activities .play-pause { width: 64px; height: 64px; font-size: 28px; }
+  .activities .notepad-keyboard { max-height: 44dvh; }
+  .activities .spelling-body {
+    display: grid; grid-template-columns: 30% 67%; grid-template-rows: 28% 1fr;
+    gap: 2vmin; justify-items: center;
+  }
+  .activities .spelling-photo { --photo: min(26vw, 46dvh); grid-row: 1/3; }
+  .activities .spelling-slot { width: min(9vw, 58vw / var(--slots)); }
+}
+
+/* Keep the drawing surface square when the child rotates the device. */
+.activities .draw-picker { grid-template-columns: repeat(auto-fit,minmax(min(135px,42vw),1fr)); }
+.activities .draw-level-btn { min-height: 64px; padding: 8px 16px; }
+.activities .draw-step-dots { gap: 5px; }
+.activities .draw-step-dot { width: 12px; height: 12px; }
+.activities .draw-panel { min-height: 0; min-width: 0; padding: 5px; justify-content: center; align-items: center; }
+.activities .draw-panels { overflow: visible; padding-bottom: 88px; grid-template-columns: 2fr 3fr; }
+.activities .draw-panel:has(.draw-canvas-wrap) { container-type: size; }
+.activities .draw-canvas-wrap { flex: none; width: min(100cqw,100cqh); aspect-ratio: 1; }
+.activities .draw-crayons {
+  position: absolute; top: calc(100% + 12px); right: -5px;
+  flex-wrap: nowrap; justify-content: safe center; overflow-x: auto;
+  width: min(96vw, 1100px); padding: 6px 8px 10px; touch-action: pan-x;
+}
+.activities .draw-crayon { width: 64px; height: 64px; flex: none; }
+.activities .draw-crayon:disabled { opacity: .5; }
+.activities .draw-controls { gap: clamp(8px, 3vw, 22px); }
+.activities .draw-ctrl-btn { height: 64px; min-width: clamp(64px, 19vw, 112px); }
+@media (orientation: portrait) {
+  .activities .draw-panels { grid-template-columns: 1fr; grid-template-rows: minmax(0,1fr) minmax(0,2.2fr); }
+  .activities .draw-preview-panel { width: min(90vw, 56dvh); }
+}
+@media (max-height: 510px) {
+  .activities .draw-screen { gap: 5px; }
+  .activities .draw-preview { flex-direction: row; }
+  .activities .draw-preview-panel { width: min(50vw,66dvh); }
+  .activities .draw-panels { grid-template-columns: 2fr 3fr; padding: 0 154px 0 0; }
+  .activities .draw-controls { position: absolute; right: 4px; top: 0; display: grid; grid-template-columns: 64px 64px; gap: 10px; }
+  .activities .draw-ctrl-btn { min-width: 64px; }
+  .activities .draw-tutorial { padding-bottom: 86px; }
+  .activities .draw-crayons { right: -158px; }
+}
+
+/* Highlight a touch target without moving its hit area. */
+@keyframes target-halo {
+  from { box-shadow: 0 0 0 4px #fff9; }
+  to { box-shadow: 0 0 0 8px #ffda53cc, 0 0 18px #ffd643; }
+}
+.activities .rescue-letter-button.correct { background: #087e59; }
+.activities .rescue-letter-button.hint { background: #fff5c4; border-color: #ffdb52; }
+.activities .draw-crayons { scrollbar-width: thin; }
+.activities .draw-crayons .draw-crayon { touch-action: pan-x; }
+.activities .draw-panel-tag { left: 6px; top: 4px; pointer-events: none; }
+.activities .draw-done-card { max-height: 95dvh; overflow-y: auto; }
+.activities .play-grid-animals { gap: 3.5vmin; }
+.activities .play-tile-animal { border-width: 3px; }
+.activities .play-tile-animal .animal-photo-wrap { max-width: 100%; }
+.activities .play-tile-animal .animal-photo-wrap img { object-fit: cover; }
+.thinking-title, .thinking-progress { background: #023d6bce; }
+.thinking-prompt { background: #023d6bce; padding: .12em .7em; border-radius: 30px; }
+.reef-shelf button { align-items: center; }
+.reef-friend { filter: drop-shadow(0 4px 0 #01455c35); }
+.reef-scene { background-image: linear-gradient(#fff9, transparent 32%, #009fca4a 76%, #009fca22); }
+@media (max-height: 760px) and (orientation: portrait) {
+  .thinking-game { padding: 6px 10px; }
+  .thinking-buddy { display: none; }
+  .thinking-title { padding: 6px; }
+  .thinking-title h1 { font-size: 18px; }
+  .thinking-content { gap: 8px; }
+  .thinking-footer { margin-top: 4px; }
+  .thinking-prompt { font-size: 17px; max-width: 100%; }
+  .reef-scene { height: clamp(220px, 36dvh, 285px); }
+  .reef-shelf { gap: 5px; }
+  .reef-shelf button { min-width: 0; width: 29vw; padding: 1px; }
+  .reef-shelf button span:first-child { font-size: 18px; }
+  .reef-piece { width: 72px; height: 72px; }
+  .reef-tray { min-height: 72px; }
+  .reef-tray .thinking-next { height: 64px; }
+  .pattern-path { grid-template-columns: repeat(3, 22vmin); }
+  .pattern-bubble { width: 22vmin; height: 22vmin; }
+  .pattern-choice { width: 22vmin; height: 22vmin; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .thinking-game { padding: 6px 10px; }
+  .thinking-header { max-width: none; }
+  .thinking-content { display: grid; grid-template-columns: 45% 53%; gap: 6px 2%; }
+  .thinking-footer { position: absolute; right: 94px; top: 6px; bottom: auto; width: auto; gap: 12px; margin: 0; }
+  .thinking-buddy { display: none; }
+  .thinking-title { margin-right: auto; padding: 8px 12px; }
+  .thinking-title h1 { font-size: 20px; }
+  .thinking-progress { gap: 6px; padding: 4px 8px; white-space: nowrap; justify-content: center; }
+  .thinking-progress .pearl { width: 21px; height: 21px; }
+  .thinking-prompt { font-size: 17px; grid-column: 1; max-width: 100%; }
+  .reef-shelf { gap: 5px; grid-column: 1; }
+  .reef-shelf button { min-width: 0; width: min(100px,14vw); padding: 0; }
+  .reef-shelf button span:first-child { font-size: 18px; }
+  .reef-tray { grid-column: 1; margin: 0; min-height: 64px; }
+  .reef-play-area, .pattern-choices { grid-column: 2; grid-row: 1 / 4; }
+  .reef-scene { height: min(250px, 100dvh - 96px); }
+  .reef-pad, .reef-friend { width: 64px; height: 64px; }
+  .reef-picture-cue { display: none; }
+  .reef-piece { width: 72px; height: 72px; }
+  .pattern-path { grid-column: 1; grid-row: 3; display: grid; grid-template-columns: repeat(3,64px); gap: 14px; margin: 0 auto 10px; }
+  .pattern-bubble { width: 64px; height: 64px; padding: 6px; }
+  .pattern-bubble.missing { font-size: 40px; line-height: 1; }
+  .pattern-choices { padding: 8px; gap: 10px; min-height: 0; }
+  .pattern-choice { width: min(14vw,110px); height: min(14vw,110px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .activities *, .thinking-game * { animation: none !important; transition: none !important; }
+}
+
+.activities .sticker-card.locked, .activities .sticker-letter.locked {
+  background: #004474b5; border-color: #e2fbff88; color: white;
+}
+.activities .sticker-card.locked .sticker-card-label { color: white; }
+.activities .sticker-card.locked img, .activities .sticker-card.locked .animal-photo-wrap {
+  opacity: .68; filter: grayscale(.85);
+}
+.activities .sticker-letter.earned { color: #005580; }
+@media (max-width: 360px) {
+  .activities .rescue-options[data-option-count="5"] { --row: 100vw; }
+  .activities .spelling-slot { border-width: 3px; }
+  .activities .spelling-photo { --photo: min(48vw, 26dvh); }
+  .activities .sticker-card-label { font-size: 15px; }
+}

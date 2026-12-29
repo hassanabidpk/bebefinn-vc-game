@@ -55,8 +55,8 @@ export function buildWave(wins: number, random: () => number = Math.random, prev
 }
 
 /** Seconds to cross the screen: starts gentle, gets faster with each streak catch. */
-export function dashDuration(streak: number): number {
-  return Math.max(3.2, 7 - streak * 0.4);
+export function dashDuration(streak: number, missedLaps = 0): number {
+  return Math.min(10, Math.max(3.2, 7 - streak * 0.4) + missedLaps * 2);
 }
 
 export function dashPrompt(wave: DashWave): string {

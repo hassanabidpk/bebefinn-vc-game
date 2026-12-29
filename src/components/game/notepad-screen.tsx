@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { getReadableRescueColor } from "@/lib/letter-rescue-data";
 import { alphabetData } from "@/lib/alphabet-data";
 import { useFriendlySpeech } from "@/hooks/use-friendly-speech";
 import { useGameAudio } from "@/hooks/use-game-audio";
@@ -39,6 +40,10 @@ const COLOR_BY_CHAR: Record<string, string> = (() => {
   out["0"] = out["0"] || "#F39C12";
   return out;
 })();
+
+const INK = Object.fromEntries(Object.entries(COLOR_BY_CHAR).map(([key, color]) =>
+  [key, getReadableRescueColor(color)]
+));
 
 const SPOKEN: Record<string, string> = {
   "0": "Zero",
@@ -191,6 +196,12 @@ export function NotepadScreen({ onHome }: NotepadScreenProps) {
   }, []);
 
   const alphabetRun = getAlphabetRunLength(strokes.map((stroke) => stroke.ch));
+  const keyboard = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (alphabetRun > 0) {
+      keyboard.current?.querySelector(".notepad-key-next")?.scrollIntoView({ block: "nearest" });
+    }
+  }, [alphabetRun]);
 
   return (
     <div className="notepad-screen">
@@ -238,7 +249,7 @@ export function NotepadScreen({ onHome }: NotepadScreenProps) {
               <button
                 key={s.id}
                 className="notepad-char"
-                style={{ color: COLOR_BY_CHAR[s.ch] || "#0E5274" }}
+                style={{ color: INK[s.ch] || "#0E5274" }}
                 onClick={() => {
                   if (acceptTap()) speakChar(s.ch);
                 }}
@@ -268,7 +279,7 @@ export function NotepadScreen({ onHome }: NotepadScreenProps) {
         </div>
       ) : null}
 
-      <div className="notepad-keyboard">
+      <div ref={keyboard} className="notepad-keyboard">
         <div className="notepad-row notepad-row-letters">
           {LETTERS.map((ch) => (
             <button
@@ -276,7 +287,7 @@ export function NotepadScreen({ onHome }: NotepadScreenProps) {
               className={`notepad-key ${ch === LETTERS[alphabetRun] ? "notepad-key-next" : ""}`}
               style={
                 {
-                  color: COLOR_BY_CHAR[ch] || "#0E5274",
+                  color: INK[ch] || "#0E5274",
                   ["--key-color" as string]: COLOR_BY_CHAR[ch] || "#0E5274",
                 } as React.CSSProperties
               }
@@ -294,7 +305,7 @@ export function NotepadScreen({ onHome }: NotepadScreenProps) {
               className="notepad-key notepad-key-digit"
               style={
                 {
-                  color: COLOR_BY_CHAR[ch] || "#FF6B6B",
+                  color: INK[ch] || "#FF6B6B",
                   ["--key-color" as string]: COLOR_BY_CHAR[ch] || "#FF6B6B",
                 } as React.CSSProperties
               }

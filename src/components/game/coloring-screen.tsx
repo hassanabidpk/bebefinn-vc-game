@@ -34,11 +34,12 @@ interface ColoringPictureProps {
   page: ColoringPage;
   fills: ColoringFills;
   /** Leave out for the picker cards, where the whole card is the button. */
+  hint?: string;
   onFill?: (regionId: string) => void;
 }
 
 /** The picture itself: fillable regions back to front, face details on top. */
-function ColoringPicture({ page, fills, onFill }: ColoringPictureProps) {
+function ColoringPicture({ page, fills, hint, onFill }: ColoringPictureProps) {
   return (
     <svg
       className="coloring-art"
@@ -50,7 +51,7 @@ function ColoringPicture({ page, fills, onFill }: ColoringPictureProps) {
       {page.regions.map((region) => (
         <path
           key={region.id}
-          className="coloring-region"
+          className={hint === region.id ? "coloring-region color-guide" : "coloring-region"}
           d={region.d}
           // Fill goes through style (not the attribute) so the CSS fill
           // transition softens each new color in.
@@ -112,6 +113,14 @@ export function ColoringScreen({ onHome }: ColoringScreenProps) {
   const { playTap, playCelebrate } = useGameAudio();
   const mainRegions = page ? getMainRegions(page) : [];
   const coloredCount = mainRegions.filter((region) => fills[region.id]).length;
+
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    setIdle(false);
+    if (!page || done) return;
+    const timer = setTimeout(() => setIdle(true), 5500);
+    return () => clearTimeout(timer);
+  }, [page, fills, done]);
 
   const pickPage = (chosen: ColoringPage) => {
     playTap();
@@ -217,7 +226,8 @@ export function ColoringScreen({ onHome }: ColoringScreenProps) {
       ) : (
         <div className="coloring-book">
           <section className={`coloring-stage ${done ? "done" : ""}`}>
-            <ColoringPicture page={page} fills={fills} onFill={fillRegion} />
+            <ColoringPicture page={page} fills={fills} onFill={fillRegion}
+              hint={idle ? mainRegions.find(region => !fills[region.id])?.id : undefined} />
             {done ? (
               <div className="coloring-done">
                 <button

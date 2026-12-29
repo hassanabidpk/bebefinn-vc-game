@@ -8,6 +8,8 @@ import { BubbleBackground } from "./ocean-stage";
 import { Confetti } from "./confetti";
 import "./pearl-echo-screen.css";
 
+const symbols = ["♥", "★", "◆"];
+
 interface PearlEchoProps {
   language: string;
   onHome: () => void;
@@ -22,18 +24,21 @@ export function PearlEchoScreen({ language, onHome, playPearl }: PearlEchoProps)
   const [phase, setPhase] = useState<"watch" | "repeat" | "cheer">("watch");
   const [step, setStep] = useState(0);
   const [lit, setLit] = useState<number | null>(null);
+  const [demo, setDemo] = useState<number | null>(null);
   const [hint, setHint] = useState(false);
 
   useEffect(() => {
     if (phase === "watch") {
-      const timers = pattern.map((note, i) => setTimeout(() => {
+      const timers = pattern.slice(step).map((note, i) => setTimeout(() => {
+        setDemo(step + i);
         setLit(note);
         playPearl(pearlFrequencies[note]);
       }, 550 + i * 850));
       timers.push(setTimeout(() => {
         setLit(null);
+        setDemo(null);
         setPhase("repeat");
-      }, 550 + pattern.length * 850));
+      }, 550 + (pattern.length - step) * 850));
       return () => timers.forEach(clearTimeout);
     }
     if (phase === "cheer") {
@@ -72,13 +77,15 @@ export function PearlEchoScreen({ language, onHome, playPearl }: PearlEchoProps)
         <button className="sea-button" onClick={onHome} aria-label={m.home}>←</button>
         <h1>{m.games.echo}</h1>
         <button className="sea-button" aria-label={m.replay} disabled={phase !== "repeat"}
-          onClick={() => { setHint(false); setStep(0); setPhase("watch"); }}>↻</button>
+          onClick={() => { setHint(false); setPhase("watch"); }}>↻</button>
       </header>
       <section>
         <h2 aria-live="polite">{m[phase]}</h2>
         <div className="echo-sequence">
           {pattern.map((note, index) => (
-            <span key={index} data-pearl={index < step ? note : undefined} />
+            <span key={index} aria-hidden="true" data-pearl={index < step || index === demo ? note : undefined}>
+              {index < step || index === demo ? symbols[note] : null}
+            </span>
           ))}
         </div>
         <div className="echo-shells">
@@ -86,7 +93,7 @@ export function PearlEchoScreen({ language, onHome, playPearl }: PearlEchoProps)
             <button key={note} aria-label={m.colors[note]} disabled={phase !== "repeat"}
               data-lit={lit === note || phase === "cheer" || (hint && pattern[step] === note)}
               onClick={() => tap(note)}>
-              <span data-pearl={note} />
+              <span aria-hidden="true" data-pearl={note}>{symbols[note]}</span>
             </button>
           ))}
         </div>

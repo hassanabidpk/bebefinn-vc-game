@@ -16,7 +16,7 @@ import {
   getRescueSuccessPhrase,
   RESCUE_COMPLETE_PHRASE,
 } from "@/lib/game-speech";
-import { earnSticker } from "@/lib/progress-store";
+import { earnSticker, loadProgress } from "@/lib/progress-store";
 import { Confetti } from "./confetti";
 import {
   LetterRescueStage,
@@ -30,12 +30,20 @@ interface LetterRescueScreenProps {
 }
 
 export function LetterRescueScreen({ onHome }: LetterRescueScreenProps) {
-  const [round, setRound] = useState<LetterRescueRound>(() => buildLetterRescueRound());
+  const [round, setRound] = useState<LetterRescueRound>(() =>
+    buildLetterRescueRound(undefined, Math.random, [], undefined, loadProgress().rescueLetters)
+  );
   const [roundKey, setRoundKey] = useState(1);
   const [feedback, setFeedback] = useState<LetterRescueFeedback | null>(null);
   const [rescued, setRescued] = useState<LetterRescueRound["target"][]>([]);
   const [reefComplete, setReefComplete] = useState(false);
   const [misses, setMisses] = useState(0);
+  const [hintRound, setHintRound] = useState<number | null>(null);
+  useEffect(() => {
+    if (feedback || reefComplete) return;
+    const timer = setTimeout(() => setHintRound(roundKey), 6000);
+    return () => clearTimeout(timer);
+  }, [feedback, reefComplete, roundKey]);
   const [correctStreak, setCorrectStreak] = useState(0);
   const roundNumberRef = useRef(0);
   const nonceRef = useRef(0);
@@ -99,8 +107,9 @@ export function LetterRescueScreen({ onHome }: LetterRescueScreenProps) {
   const nextRound = useCallback((alreadyRescued: readonly string[] = [], nextStreak = 0) => {
     roundNumberRef.current += 1;
     const difficulty = getLetterRescueDifficulty(nextStreak, roundNumberRef.current);
+    const collected = loadProgress().rescueLetters;
     setRound((previous) =>
-      buildLetterRescueRound(previous.target.letter, Math.random, alreadyRescued, difficulty)
+      buildLetterRescueRound(previous.target.letter, Math.random, alreadyRescued, difficulty, collected)
     );
     setRoundKey((key) => key + 1);
     setFeedback(null);
@@ -203,11 +212,13 @@ export function LetterRescueScreen({ onHome }: LetterRescueScreenProps) {
     setFeedback(null);
     setMisses(0);
     roundNumberRef.current += 1;
+    const collected = loadProgress().rescueLetters;
     setRound((previous) => buildLetterRescueRound(
       previous.target.letter,
       Math.random,
       [],
-      getLetterRescueDifficulty(correctStreak, roundNumberRef.current)
+      getLetterRescueDifficulty(correctStreak, roundNumberRef.current),
+      collected
     ));
     setRoundKey((key) => key + 1);
   };
@@ -296,7 +307,7 @@ export function LetterRescueScreen({ onHome }: LetterRescueScreenProps) {
       >
         {round.options.map((option, index) => {
           const selected = feedback?.index === index;
-          const showHint = misses >= 2 && !feedback && option.letter === round.target.letter;
+          const showHint = (misses >= 2 || hintRound === roundKey) && !feedback && option.letter === round.target.letter;
           return (
             <button
               key={`${roundKey}-${option.letter}`}

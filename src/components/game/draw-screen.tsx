@@ -7,6 +7,7 @@
  * reading required, and every finish is a celebration.
  */
 
+import { getLibraryMessages } from "@/lib/game-library";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DRAW_ANIMALS,
@@ -134,10 +135,14 @@ function DrawDemo({ animal, steps, stepIndex, nonce, mode = "step", onDone }: Dr
 }
 
 interface DrawScreenProps {
+  language: string;
   onHome: () => void;
 }
 
-export function DrawScreen({ onHome }: DrawScreenProps) {
+export function DrawScreen({ onHome, language }: DrawScreenProps) {
+  const labels = getLibraryMessages(language);
+  const previousInk = useRef<HTMLCanvasElement | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
   const [animal, setAnimal] = useState<DrawAnimal | null>(null);
   // "watch": the whole animal draws itself as a preview; "steps": the child
   // follows along step by step.
@@ -209,13 +214,29 @@ export function DrawScreen({ onHome }: DrawScreenProps) {
     speak(getDrawPraisePhrase(stars, animal.word));
   }, [finished, animal, stars, speak]);
 
-  const clearCanvas = useCallback(() => {
+  // A single reusable backing store keeps undo bounded, even during long sessions.
+  const saveInk = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const snapshot = previousInk.current ?? document.createElement("canvas");
+    snapshot.width = canvas.width;
+    snapshot.height = canvas.height;
+    snapshot.getContext("2d")?.drawImage(canvas, 0, 0);
+    previousInk.current = snapshot;
+    setCanUndo(true);
+  };
+
+  const clearCanvas = useCallback((restore = false) => {
     const canvas = canvasRef.current;
     const ctx = ctxRef.current;
     if (!canvas || !ctx) return;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (restore && previousInk.current) {
+      ctx.drawImage(previousInk.current, 0, 0, canvas.width, canvas.height);
+      setCanUndo(false);
+    }
     ctx.restore();
   }, []);
 
@@ -232,6 +253,9 @@ export function DrawScreen({ onHome }: DrawScreenProps) {
   const backToPicker = () => {
     stop();
     setAnimal(null);
+    setCanUndo(false);
+    previousInk.current = null;
+    drawingRef.current = false;
     setPhase("watch");
     setFinished(false);
     setStars(null);
@@ -389,7 +413,8 @@ export function DrawScreen({ onHome }: DrawScreenProps) {
 
   const startStroke = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const ctx = ctxRef.current;
-    if (!ctx) return;
+    if (!ctx || !event.isPrimary || event.button !== 0) return;
+    saveInk();
     event.currentTarget.setPointerCapture(event.pointerId);
     drawingRef.current = true;
     ctx.strokeStyle = crayon;
@@ -403,13 +428,13 @@ export function DrawScreen({ onHome }: DrawScreenProps) {
 
   const moveStroke = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const ctx = ctxRef.current;
-    if (!drawingRef.current || !ctx) return;
+    if (!event.isPrimary || !drawingRef.current || !ctx) return;
     ctx.lineTo(event.nativeEvent.offsetX, event.nativeEvent.offsetY);
     ctx.stroke();
   };
 
-  const endStroke = () => {
-    drawingRef.current = false;
+  const endStroke = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (event.isPrimary) drawingRef.current = false;
   };
 
   return (
@@ -549,9 +574,6 @@ export function DrawScreen({ onHome }: DrawScreenProps) {
                     aria-label={c.name}
                   />
                 ))}
-                <button className="draw-crayon draw-eraser" onClick={clearCanvas} aria-label="Clear my drawing">
-                  🧽
-                </button>
               </div>
             </section>
           </div>
@@ -563,6 +585,10 @@ export function DrawScreen({ onHome }: DrawScreenProps) {
               aria-label="Watch again"
             >
               🔁
+            </button>
+            <button className="draw-crayon draw-eraser" disabled={!canUndo} onClick={() => clearCanvas(true)} aria-label={labels.undo}>↶</button>
+            <button className="draw-crayon draw-eraser" onClick={() => { saveInk(); clearCanvas(); }} aria-label="Clear my drawing">
+              🧽
             </button>
             <button className="draw-ctrl-btn draw-ctrl-next" onClick={next} aria-label="Next step">
               ➡️

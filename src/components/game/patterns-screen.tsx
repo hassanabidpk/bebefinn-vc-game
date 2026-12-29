@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { gameMessages as m, symbolNames } from "@/lib/game-messages";
 import { answerPattern, createPatternRound, PATTERN_TEMPLATES, type PatternSymbol } from "@/lib/patterns-data";
 import { parsePatterns, PATTERNS_KEY } from "@/lib/patterns-progress";
@@ -19,13 +19,12 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
   const [walking, setWalking] = useState<number | null>(null);
   const [idleHint, setIdleHint] = useState(false);
   const [wrong, setWrong] = useState<PatternSymbol | null>(null);
-  const idleCancelled = useRef(false);
   const template = PATTERN_TEMPLATES.find(t => t.id === state?.templateId);
   const sequence = template ? [...template.sequence, ...(state?.solved ? [template.answer] : [])] : [];
 
   useEffect(() => {
     if (!state || !template) return;
-    idleCancelled.current = false; setReady(false); setIdleHint(false); setWalking(state.solved ? 0 : null);
+    setReady(false); setIdleHint(false); setWalking(state.solved ? 0 : null);
     if (state.solved) {
       // Short cheer only; the spotlight walk shows the pattern without more talking.
       say(state.pearls === 5 ? m.bracelet : m.patternPraise, () => setReady(true));
@@ -42,15 +41,15 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
   const nextRound = useCallback(() => { stop(); playNext(); update(p => createPatternRound(p)); }, [playNext, stop, update]);
   // Roll into the next puzzle by itself; the arrow stays for an eager tapper.
   useEffect(() => {
-    if (!state?.solved || !ready) return;
-    const timer = setTimeout(nextRound, 1400);
+    if (!state?.solved || !ready || walking !== null) return;
+    const timer = setTimeout(nextRound, 800);
     return () => clearTimeout(timer);
-  }, [state?.solved, ready, nextRound]);
+  }, [state?.solved, ready, walking, nextRound]);
   useEffect(() => {
-    if (!state || state.solved || state.helped) return;
-    const timer = setTimeout(() => { if (!idleCancelled.current) setIdleHint(true); }, 6000);
+    if (!state || state.solved || state.helped || walking !== null || wrong) return;
+    const timer = setTimeout(() => setIdleHint(true), 6000);
     return () => clearTimeout(timer);
-  }, [state?.templateId, state?.solved, state?.helped]);
+  }, [state?.templateId, state?.solved, state?.helped, walking, wrong]);
 
   useEffect(() => {
     if (!wrong) return;
@@ -59,15 +58,15 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
   }, [wrong]);
 
   const choose = useCallback((choice: PatternSymbol) => {
-    idleCancelled.current = true; setIdleHint(false);
+    setIdleHint(false);
     update(previous => {
-      const next = answerPattern(previous, choice);
+      const next = answerPattern(idleHint ? { ...previous, helped: true } : previous, choice);
       if (next !== previous) {
         if (next.solved) playCelebrate(); else { playTap(); setWrong(choice); }
       }
       return next;
     });
-  }, [playCelebrate, playTap, update]);
+  }, [idleHint, playCelebrate, playTap, update]);
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || state?.solved) return;
@@ -80,11 +79,11 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
   }, [choose, state]);
 
   const replay = () => {
-    idleCancelled.current = true; setIdleHint(false); setWalking(0);
+    setIdleHint(false); setWalking(0);
     say(`${template?.sequence.map(s => symbolNames[s]).join(", ")}. ${m.patternPrompt}`);
   };
   const help = () => {
-    idleCancelled.current = true; setIdleHint(false);
+    setIdleHint(false);
     update(previous => previous.solved ? previous : { ...previous, helped: true });
     say(m.patternHint);
   };
@@ -109,7 +108,7 @@ export function PatternsScreen({ onHome }: { onHome: () => void }) {
       </ol>
       <div className="pattern-choices" role="group" aria-label={m.choose}>
         {state.solved ? <button className="thinking-next" onClick={nextRound} aria-label={state.pearls === 5 ? m.newBracelet : m.next}>➜</button> : state.choices.map(choice =>
-          <button key={choice} className={`pattern-choice ${state.helped && choice === template.answer ? "guided" : ""} ${idleHint ? "idle-cue" : ""} ${wrong === choice ? "wobble" : ""}`}
+          <button key={choice} className={`pattern-choice ${(state.helped || idleHint) && choice === template.answer ? "guided" : ""} ${wrong === choice ? "wobble" : ""}`}
             onClick={() => choose(choice)} aria-label={symbolNames[choice]}><SeaSymbol symbol={choice} /></button>)}
       </div>
       {state.solved ? <Confetti key={`${state.bracelets}-${state.pearls}`} /> : null}

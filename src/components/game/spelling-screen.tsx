@@ -11,6 +11,7 @@ import {
 import { useFriendlySpeech } from "@/hooks/use-friendly-speech";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { getStandaloneLetterSpeech } from "@/lib/tts-phrases";
+import { getReadableRescueColor } from "@/lib/letter-rescue-data";
 import { earnSticker } from "@/lib/progress-store";
 import { BubbleBackground } from "./ocean-stage";
 import { AnimalPhoto } from "./animal-photo";
@@ -183,6 +184,8 @@ export function SpellingScreen({ onHome }: SpellingScreenProps) {
         }
       } else {
         roundMistakesRef.current += 1;
+        const guide = round.bank.find(t => t.letter === want && !placed.includes(t.id));
+        if (guide) setHintId(guide.id);
         setWrongId(tile.id);
         playBoing();
         if (wrongTimer.current) clearTimeout(wrongTimer.current);
@@ -209,7 +212,7 @@ export function SpellingScreen({ onHome }: SpellingScreenProps) {
   }, [round.bank, placed, onTile]);
 
   const color = round.word.color;
-  const overlay = `radial-gradient(circle at 50% 10%, ${color}55 0%, transparent 32%), linear-gradient(180deg, ${color}33 0%, #0495d9 48%, #005580 100%)`;
+  const overlay = `radial-gradient(circle at 50% 10%, ${color}55 0%, transparent 32%), linear-gradient(180deg, ${color}33 0%, #0495d940 48%, #00558099 100%), var(--reef) center / 100% 100%`;
 
   return (
     <div
@@ -246,7 +249,7 @@ export function SpellingScreen({ onHome }: SpellingScreenProps) {
           </button>
         </div>
 
-        <div className="spelling-slots" key={`slots-${round.key}`}>
+        <div className="spelling-slots" style={{ "--slots": round.slots.length } as React.CSSProperties} key={`slots-${round.key}`}>
           {round.slots.map((slot, i) => {
             if (slot.space) {
               return <div key={i} className="spelling-slot space" aria-hidden />;
@@ -257,9 +260,10 @@ export function SpellingScreen({ onHome }: SpellingScreenProps) {
               <div
                 key={i}
                 className={`spelling-slot ${filled ? "filled" : ""} ${isNext ? "next" : ""}`}
-                style={filled ? { color } : undefined}
+                style={filled ? { color: getReadableRescueColor(color) } : undefined}
               >
-                {filled ? slot.char : ""}
+                {filled ? slot.char : isNext && (hintId !== null || round.difficulty.level === 1)
+                  ? <span className="spelling-guide">{slot.char}</span> : null}
               </div>
             );
           })}
