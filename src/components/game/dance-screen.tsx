@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFriendlySpeech } from "@/hooks/use-friendly-speech";
 import { useGameAudio } from "@/hooks/use-game-audio";
+import { phraseStart } from "@/lib/dance-motion";
 import { DANCE_SONGS } from "@/lib/dance-song";
 import {
   buildDanceCues,
@@ -43,9 +44,10 @@ export function DanceScreen({ onHome }: DanceScreenProps) {
   const [letterIndex, setLetterIndex] = useState(-1);
   const [hitCue, setHitCue] = useState(-1);
   const [stars, setStars] = useState(0);
-  const [mascotMove, setMascotMove] = useState<{ move: DanceMove; nonce: number } | null>(null);
+  const [mascotMove, setMascotMove] = useState<DanceMove | null>(null);
   const [partner, setPartner] = useState<StickerAnimal | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const partnerRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const cueIndexRef = useRef(-1);
   const hitCueRef = useRef(-1);
@@ -94,6 +96,7 @@ export function DanceScreen({ onHome }: DanceScreenProps) {
     const audio = audioRef.current;
     if (!audio) return;
     let frame = 0;
+    let previousLetter = -1;
     const sync = () => {
       const t = audio.currentTime;
       const index = cueAt(cues, t);
@@ -102,7 +105,10 @@ export function DanceScreen({ onHome }: DanceScreenProps) {
         setCueIndex(index);
       }
       const lit = index >= 0 ? letterIndexAt(cues[index], t) : -1;
-      setLetterIndex((previous) => (previous === lit ? previous : lit));
+      if (previousLetter !== lit) {
+        previousLetter = lit;
+        setLetterIndex(lit);
+      }
     };
     const tick = () => {
       sync();
@@ -127,6 +133,7 @@ export function DanceScreen({ onHome }: DanceScreenProps) {
     setLetterIndex(-1);
     setHitCue(-1);
     setStars(0);
+    setMascotMove(null);
     audio.currentTime = 0;
     audio
       .play()
@@ -142,8 +149,8 @@ export function DanceScreen({ onHome }: DanceScreenProps) {
   const tapMove = useCallback(
     (move: DanceMove) => {
       if (status === "done") return;
-      setMascotMove({ move, nonce: Date.now() });
       const index = cueIndexRef.current;
+      if (status !== "playing" || index < 0) setMascotMove(move);
       const onCue = status === "playing" && index >= 0 && cues[index].move === move;
       if (onCue && hitCueRef.current !== index) {
         hitCueRef.current = index;
@@ -184,19 +191,10 @@ export function DanceScreen({ onHome }: DanceScreenProps) {
 
   const cue = cueIndex >= 0 ? cues[cueIndex] : null;
   const cueMove = cue ? MOVE_BY_ID[cue.move] : null;
-  const chorus = Boolean(cue && cue.letters.length === 0);
-  const demonstratedMove = status === "playing" && cue
-    ? cue.move
-    : mascotMove?.move ?? "idle";
-  const motionGuide = demonstratedMove === "clap"
-    ? "👏"
-    : demonstratedMove === "jump"
-      ? "⬆️"
-      : demonstratedMove === "stomp"
-        ? "👣"
-        : demonstratedMove === "wiggle"
-          ? "↔"
-          : "";
+  const demonstratedMove = status === "playing"
+    ? cue?.move ?? mascotMove ?? "groove"
+    : mascotMove ?? "idle";
+  const motionGuide = !cue && mascotMove ? MOVE_BY_ID[mascotMove].emoji : "";
 
   return (
     <div className="dance-screen">
@@ -229,6 +227,7 @@ export function DanceScreen({ onHome }: DanceScreenProps) {
               setHitCue(-1);
               setStars(0);
               setStatus("idle");
+              setMascotMove(null);
               setSongIndex(optionIndex);
             }}
             aria-label={option.title}
@@ -270,13 +269,17 @@ export function DanceScreen({ onHome }: DanceScreenProps) {
         <div className="dance-floor">
           <DanceMascotStage
             move={demonstratedMove}
-            actionKey={`${cueIndex}-${mascotMove?.nonce ?? "song"}`}
+            songId={status === "playing" ? song.id : null}
+            phraseStart={phraseStart(cues, cueIndex)}
+            audioRef={audioRef}
+            partnerRef={partnerRef}
             guide={motionGuide}
             onTap={() => tapMove("wiggle")}
           />
           {partner ? (
             <div
-              className={`dance-partner ${chorus || status === "playing" ? "dancing" : ""} dancing-${demonstratedMove}`}
+              ref={partnerRef}
+              className="dance-partner"
               style={{ borderColor: partner.color }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -321,7 +324,7 @@ export function DanceScreen({ onHome }: DanceScreenProps) {
       <div className="dance-moves">
         {DANCE_MOVES.map((move) => {
           const isCued = status === "playing" && cue?.move === move.id;
-          const isActive = mascotMove?.move === move.id;
+          const isActive = !cue && mascotMove === move.id;
           return (
             <button
               key={move.id}

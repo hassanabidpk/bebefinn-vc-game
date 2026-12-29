@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findAnimalGuessIndex, pickAnimalTargetIndex } from "./animal-guess";
+import { animalChoices, findAnimalGuessIndex, pickAnimalTargetIndex } from "./animal-guess";
 
 const animals = [
   { letter: "E" },
@@ -39,4 +39,14 @@ describe("pickAnimalTargetIndex", () => {
   it("returns -1 for an empty pool", () => {
     expect(pickAnimalTargetIndex([], [], () => 0)).toBe(-1);
   });
+});
+
+it("grows from two to four choices and keeps same-letter variants apart", () => {
+  const pool = [animals[0], ...animals];
+  for (const wins of [0, 1, 2, 3, 4, 10]) {
+    const choices = animalChoices(pool, 1, wins, () => 0);
+    expect(choices[0]).toBe(pool[1]);
+    expect(choices.length).toBe(Math.min(4, 2 + Math.floor(wins / 2)));
+    expect(new Set(choices.map(item => item.letter)).size).toBe(choices.length);
+  }
 });

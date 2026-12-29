@@ -10,3 +10,13 @@ export function lessonGuessFromKey(key: string): string | null {
 export function isCorrectLessonGuess(key: string, answer: string): boolean {
   return lessonGuessFromKey(key) === answer.toUpperCase();
 }
+
+/** A matching pair of options, both from the same lesson family. */
+export function guessChoices(answer: string, random = Math.random) {
+  const pool = /^\d+$/.test(answer)
+    ? Array.from({ length: 10 }, (_, i) => String(i + 1))
+    : Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+  const others = pool.filter(value => value !== answer);
+  const other = others[Math.floor(random() * others.length)];
+  return random() < 0.5 ? [answer, other] : [other, answer];
+}

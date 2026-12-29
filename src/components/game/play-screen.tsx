@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { alphabetData } from "@/lib/alphabet-data";
-import { findAnimalGuessIndex, pickAnimalTargetIndex } from "@/lib/animal-guess";
+import { getAlphabetEntriesWithVariants } from "@/lib/alphabet-data";
+import { animalChoices, findAnimalGuessIndex, pickAnimalTargetIndex } from "@/lib/animal-guess";
 import { useFriendlySpeech } from "@/hooks/use-friendly-speech";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { BubbleBackground } from "./ocean-stage";
@@ -13,10 +13,9 @@ import type { LetterCase } from "./lesson-screen";
 
 // Only letters that have a real animal photo are eligible — the game
 // is "find the animal" and a card without a photo can't be a target.
-const ANIMAL_LESSONS = alphabetData.filter(
-  (entry) => /^[A-Z]$/.test(entry.letter) && isRealAnimal(entry.word)
+const ANIMAL_LESSONS = getAlphabetEntriesWithVariants().filter(
+  (entry) => /^[A-Z]$/.test(entry.letter) && isRealAnimal(entry.word) && entry.word !== "Nest"
 );
-const TILE_COUNT = 4;
 
 interface Tile {
   letter: string;
@@ -32,15 +31,7 @@ interface Round {
 
 function buildRound(recentWords: readonly string[] = [], previousKey = 0): Round {
   const targetIdx = pickAnimalTargetIndex(ANIMAL_LESSONS, recentWords);
-  const distractors = new Set<number>();
-  while (distractors.size < TILE_COUNT - 1) {
-    const r = Math.floor(Math.random() * ANIMAL_LESSONS.length);
-    if (r !== targetIdx) distractors.add(r);
-  }
-  const tiles = [targetIdx, ...distractors].map((i) => {
-    const e = ANIMAL_LESSONS[i];
-    return { letter: e.letter, word: e.word, color: e.color };
-  });
+  const tiles = animalChoices(ANIMAL_LESSONS, targetIdx, previousKey);
   // Fisher-Yates shuffle
   for (let i = tiles.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -107,6 +98,12 @@ interface PlayScreenProps {
 
 export function PlayScreen({ onHome }: PlayScreenProps) {
   const [round, setRound] = useState<Round>(() => buildRound());
+  const [guide, setGuide] = useState(false);
+  useEffect(() => {
+    setGuide(false);
+    const timer = setTimeout(() => setGuide(true), 6500);
+    return () => clearTimeout(timer);
+  }, [round.key]);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [feedback, setFeedback] = useState<{ idx: number; correct: boolean } | null>(null);
@@ -175,11 +172,9 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
         if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
         feedbackTimer.current = setTimeout(() => {
           setFeedback(null);
-          setRound((currentRound) => {
-            const next = buildRound(recentTargetsRef.current, currentRound.key);
-            recentTargetsRef.current = [...recentTargetsRef.current, next.target.word].slice(-6);
-            return next;
-          });
+          const next = buildRound(recentTargetsRef.current, round.key);
+          recentTargetsRef.current = [...recentTargetsRef.current, next.target.word].slice(-6);
+          setRound(next);
         }, 300);
       };
       // A stalled HTMLAudioElement or speech engine must never trap a child
@@ -201,6 +196,7 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
         );
       });
     } else {
+      setGuide(true);
       playBoing();
       setStreak(0);
       if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
@@ -245,7 +241,7 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
       <div className="play-prompt-row">
         <div className="prompt-bubble">
           <span>Find the</span>
-          <span className="target-letter" style={{ color: round.target.color }}>
+          <span className="target-letter">
             {round.target.word}
           </span>
           <button
@@ -262,18 +258,18 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
         </div>
       </div>
 
-      <div className="play-grid play-grid-animals" key={round.key}>
+      <div className="play-grid play-grid-animals" data-count={round.tiles.length} key={round.key}>
         {round.tiles.map((t, i) => (
           <button
             key={`${round.key}-${i}`}
-            className={`play-tile play-tile-animal ${
+            className={`play-tile play-tile-animal ${guide && !feedback && round.target.word === t.word ? "guided" : ""} ${
               feedback?.idx === i ? (feedback.correct ? "correct" : "wrong") : ""
             }`}
             onClick={() => onTile(i)}
             aria-label={t.word}
           >
             <AnimalPhoto word={t.word} color={t.color} size={170} />
-            <span className="play-tile-label" style={{ color: t.color }}>
+            <span className="play-tile-label">
               {t.word}
             </span>
             {feedback?.idx === i && feedback.correct ? <Sparkles /> : null}

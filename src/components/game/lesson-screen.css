@@ -126,3 +126,29 @@
   .adventure *, .adventure .fish-school i { animation: none !important; transition: none !important; }
   .adventure .confetti { display: none; }
 }
+
+.guess-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.guess-choices button {
+  display: grid; place-items: center; cursor: pointer; min-width: 64px; min-height: 64px;
+  width: clamp(64px, 16cqw, 145px); aspect-ratio: 1;
+  background: linear-gradient(#22b9f2, #006cb5); color: white;
+  box-shadow: 0 6px #035080; border-radius: 25%;
+  font-size: clamp(38px, 10cqw, 96px); font-weight: 700;
+}
+.guess-choices button:nth-child(2) {
+  background: linear-gradient(#a573ef, #6736b4); box-shadow: 0 6px #381974;
+}
+.guess-choices button.guided { outline: 6px solid #ffce26; }
+.guess-choices button:active { scale: .94; }
+.adventure .big-emoji.guessing > :first-child { opacity: 1; filter: none; }
+@media (orientation: portrait) {
+  .guess-choices button { width: clamp(64px, 27cqw, 25cqh); font-size: clamp(36px, 16cqw, 14cqh); }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .adventure .lesson-card-front .lesson-card-grid:has(.guess-choices) {
+    grid-template-columns: minmax(138px, 44%) 1fr;
+    padding-right: 0;
+  }
+  .guess-choices { flex-wrap: nowrap; gap: 5px; }
+  .guess-choices button { width: 64px; font-size: 36px; }
+}

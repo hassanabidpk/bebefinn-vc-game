@@ -13,7 +13,8 @@ import { Confetti } from "./confetti";
 import { BubbleBackground } from "./ocean-stage";
 import { AnimalPhoto, hasAnimalPhoto, hasAnimalVideo, getAnimalVideo } from "./animal-photo";
 import { getAnimalInfo } from "@/lib/animal-info";
-import { isCorrectLessonGuess, lessonGuessFromKey } from "@/lib/lesson-guess";
+import { getLibraryMessages } from "@/lib/game-library";
+import { guessChoices, isCorrectLessonGuess, lessonGuessFromKey } from "@/lib/lesson-guess";
 
 // Lessons cover the 26 letters plus the 10 number lessons (1–9 and 10).
 const LETTERS = alphabetData.filter((entry) =>
@@ -31,6 +32,7 @@ function pickLessonEntry(entry: AlphabetEntry, previousWord?: string) {
 export type LetterCase = "upper" | "lower" | "both";
 
 interface LessonScreenProps {
+  language: string;
   index: number;
   onIndex: (i: number) => void;
   onHome: () => void;
@@ -40,6 +42,7 @@ interface LessonScreenProps {
 }
 
 export function LessonScreen({
+  language,
   index,
   onIndex,
   onHome,
@@ -138,18 +141,10 @@ export function LessonScreen({
         ? `${item.letter}${item.letter.toLowerCase()}`
         : item.letter;
   const isNumberLesson = /^[0-9]+$/.test(item.letter);
-  const shortGuessPrompt =
-    item.letter === "10"
-      ? "Press 0 for ten!"
-      : isNumberLesson
-        ? "Type the number!"
-        : "Type the first letter!";
-  const longGuessPrompt =
-    item.letter === "10"
-      ? "What is it? Press 0 for ten!"
-      : isNumberLesson
-        ? "What is it? Type the number!"
-        : "What is it? Press the first letter!";
+  const messages = getLibraryMessages(language);
+  const guessPrompt = isNumberLesson ? messages.numberGuess : messages.letterGuess;
+  const choices = useMemo(() => guessChoices(item.letter), [item]);
+  const [guided, setGuided] = useState(false);
   const isFirst = index === 0;
   const isLast = index === TOTAL - 1;
   const progressPct = ((index + 1) / TOTAL) * 100;
@@ -184,7 +179,7 @@ export function LessonScreen({
     const generation = ++revealGeneration.current;
     const afterSpeech = () => playVideoAfterSpeech(generation);
     const phrase = buildRevealPhrase(item);
-    const hasPhoto = hasAnimalPhoto(item.word);
+    const hasPhoto = hasAnimalPhoto(item.word) && item.word !== "Ice Cream";
     if (hasPhoto) {
       playAnimalSound(item.word.toLowerCase());
       speechTimer.current = setTimeout(() => speakReveal(phrase, afterSpeech), 900);
@@ -208,7 +203,7 @@ export function LessonScreen({
       if (isGuessing && guess) {
         e.preventDefault();
         if (isCorrectLessonGuess(e.key, item.letter)) revealLessonRef.current(guess);
-        else playTap();
+        else { playTap(); setGuided(true); }
         return;
       }
 
@@ -269,6 +264,7 @@ export function LessonScreen({
     setIsSpeaking(false);
     setShowConfetti(false);
     setGuessOutcome(null);
+    setGuided(false);
     setVideoOpen(false);
     setFlipped(false);
 
@@ -277,7 +273,7 @@ export function LessonScreen({
     const phrase = buildRevealPhrase(item);
     geminiPrefetch(phrase, "Leda");
 
-    guessTimer.current = setTimeout(() => revealLessonRef.current(), 2400);
+    guessTimer.current = setTimeout(() => revealLessonRef.current(), isNumberLesson ? 5500 : 4200);
 
     return () => {
       clearAllTimers();
@@ -296,7 +292,7 @@ export function LessonScreen({
     setIsSpeaking(true);
     const generation = ++revealGeneration.current;
     const afterSpeech = () => playVideoAfterSpeech(generation);
-    const hasPhoto = hasAnimalPhoto(item.word);
+    const hasPhoto = hasAnimalPhoto(item.word) && item.word !== "Ice Cream";
     const phrase = buildRevealPhrase(item);
     if (hasPhoto) {
       playAnimalSound(item.word.toLowerCase());
@@ -414,7 +410,7 @@ export function LessonScreen({
             <SpeakingBars active={isSpeaking} color={item.color} />
             <span>
               {isGuessing
-                ? shortGuessPrompt
+                ? guessPrompt
                 : guessOutcome
                   ? `${guessOutcome}! Great guess!`
                   : `${item.letter} for ${item.word}!`}
@@ -451,7 +447,22 @@ export function LessonScreen({
                     textShadow: `5px 7px 0 ${item.color}33, 0 2px 0 #ffffff66`,
                   }}
                 >
-                  {isGuessing ? "?" : display}
+                  {isGuessing ? (
+                    <span className="guess-choices" role="group" aria-label={guessPrompt}>
+                      {choices.map(choice => (
+                        <button
+                          type="button"
+                          key={choice}
+                          className={guided && choice === item.letter ? "guided" : ""}
+                          onClick={event => {
+                            event.stopPropagation();
+                            if (choice === item.letter) revealLessonRef.current(choice);
+                            else { playTap(); setGuided(true); }
+                          }}
+                        >{choice}</button>
+                      ))}
+                    </span>
+                  ) : display}
                 </div>
                 <div
                   className={`big-emoji ${isGuessing ? "guessing" : ""}`}
@@ -468,7 +479,6 @@ export function LessonScreen({
                   ) : (
                     <span>{item.emoji}</span>
                   )}
-                  {isGuessing && !isNumberLesson ? <span className="guess-mark">?</span> : null}
                 </div>
               </div>
               {!isGuessing ? (
@@ -587,7 +597,7 @@ export function LessonScreen({
       <footer className="lesson-footer">
         <div className="word-banner" key={`w-${index}-${isGuessing ? "g" : "r"}`}>
           {isGuessing
-            ? longGuessPrompt
+            ? guessPrompt
             : guessOutcome
               ? `Great guess! ${item.letter} for ${item.word}`
               : `${item.letter} for ${item.word}`}

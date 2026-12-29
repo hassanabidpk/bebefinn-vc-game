@@ -19,7 +19,7 @@ import { SillyBurst, isSurpriseWin } from "./silly-burst";
 import { Confetti } from "./confetti";
 
 const MISMATCH_HIDE_MS = 1400;
-const PREVIEW_MS = 1800;
+
 const NEXT_ROUND_PAUSE_MS = 700;
 const CELEBRATION_FALLBACK_MS = 6000;
 
@@ -31,6 +31,7 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
   const [board, setBoard] = useState<MemoryMatchBoard>(() => createMemoryBoard(0));
   const [cleared, setCleared] = useState(false);
   const [previewing, setPreviewing] = useState(true);
+  const [misses, setMisses] = useState(0);
   const [stars, setStars] = useState(0);
   const mismatchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const narrationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -41,9 +42,9 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
 
   useEffect(() => {
     if (!previewing) return;
-    const timer = setTimeout(() => setPreviewing(false), PREVIEW_MS);
+    const timer = setTimeout(() => setPreviewing(false), 1400 + board.cards.length * 180);
     return () => clearTimeout(timer);
-  }, [board.round, previewing]);
+  }, [board.round, board.cards.length, previewing]);
 
   // Warm the game voice for this board's animals so a match speaks instantly.
   useEffect(() => {
@@ -112,6 +113,7 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
         return;
       }
       if (outcome === "mismatched") {
+        setMisses(n => n + 1);
         // No penalty — a goofy boing, then the pair turns back over for another look.
         playBoing();
         if (mismatchTimer.current) clearTimeout(mismatchTimer.current);
@@ -122,6 +124,7 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
         return;
       }
 
+      setMisses(0);
       playCelebrate();
       if (isBoardCleared(next)) {
         finish(card, next.round);
@@ -138,6 +141,9 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
   const pairCount = board.cards.length / 2;
   const pairsFound = board.matched.length / 2;
   const theme = themeForRound(board.round);
+  const first = board.faceUp.length === 1 && misses >= 2
+    ? board.cards.find(card => card.id === board.faceUp[0])
+    : null;
 
   return (
     <div className="match-screen">
@@ -157,7 +163,7 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
             />
           ))}
         </div>
-        <button className="sea-button text-3xl" onClick={() => { stop(); setPreviewing(true); }} disabled={previewing || cleared || board.faceUp.length > 0} aria-label="Peek at the cards">👀</button>
+        <button className="sea-button text-3xl" onClick={() => { stop(); setPreviewing(true); }} disabled={previewing || cleared || board.faceUp.length === 2} aria-label="Peek at the cards">👀</button>
         <div className={`score-pill ${cleared ? "pop" : ""}`}>
           <span className="star">⭐</span>
           {stars}
@@ -178,7 +184,7 @@ export function MemoryMatchScreen({ onHome }: MemoryMatchScreenProps) {
             return (
               <button
                 key={card.id}
-                className={`match-card ${up ? "match-card-up" : ""} ${matched ? "match-card-matched" : ""}`}
+                className={`match-card ${up ? "match-card-up" : ""} ${matched ? "match-card-matched" : ""} ${!up && first?.word === card.word ? "pair-guide" : ""}`}
                 onClick={() => onCard(card)}
                 disabled={previewing || cleared || matched || board.faceUp.includes(card.id) || board.faceUp.length === 2}
                 aria-label={up ? `${card.word}${matched ? ", matched" : ""}` : `Hidden card ${card.id + 1}`}

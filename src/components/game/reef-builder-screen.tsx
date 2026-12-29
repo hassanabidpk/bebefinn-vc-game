@@ -5,12 +5,15 @@ import { parseReef, placeReef, REEF_SCENES, reefDropTarget, reefSteps, visitReef
 import { useLocalGame } from "@/hooks/use-local-game";
 import { useGameNarration } from "@/hooks/use-game-narration";
 import { useGameAudio } from "@/hooks/use-game-audio";
+import { getLibraryMessages } from "@/lib/game-library";
 import { SeaSymbol } from "./sea-symbol";
 import { ReefBuilderScene } from "./reef-builder-scene";
 import { ThinkingGameFrame } from "./thinking-game-frame";
 import { Confetti } from "./confetti";
 
-export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
+export function ReefBuilderScreen({ onHome, language }: { onHome: () => void; language: string }) {
+  const labels = getLibraryMessages(language);
+  const [showMovie, setShowMovie] = useState(false);
   const { state, update } = useLocalGame("ocean-buddy-builder-v1", parseReef);
   const { say, stop, muted, toggle } = useGameNarration();
   const { playBoing, playTap, playCelebrate } = useGameAudio();
@@ -44,7 +47,7 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
     return () => clearTimeout(timer);
   }, [step, waiting, hint]);
 
-  const replay = () => { if (step && !waitingRef.current) { setHint(true); say(step.prompt); } };
+  const replay = () => { if (step && !waitingRef.current) { say(step.prompt); } };
   const place = (id: ReefTargetId, fromDrag = false) => {
     if (!step || waitingRef.current) return;
     if (!selected && !fromDrag) { setHint(true); say(m.select); return; }
@@ -54,7 +57,9 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
     // Commit once before starting any speech or animation. Both tap and drag use this path.
     drag.current = null; waitingRef.current = true; setWaiting(true); setSelected(false); setReady(false);
     update(p => placeReef(p, id)); playCelebrate();
-
+    if (state?.placed === 3 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShowMovie(true);
+    }
   };
   const next = () => {
     stop(); suppressClick.current = false; waitingRef.current = false; setWaiting(false); setReady(false);
@@ -70,6 +75,7 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
   }, [waiting, ready, done]);
   const visit = (index: number) => {
     stop(); suppressClick.current = false; waitingRef.current = false; setWaiting(false); setReady(false); setHint(false); drag.current = null;
+    setShowMovie(false);
     update(p => visitReef(p, index));
   };
   const endDrag = (event: PointerEvent<HTMLButtonElement>, dropped: boolean) => {
@@ -85,11 +91,11 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
   };
 
   return <ThinkingGameFrame title={m.builder} onHome={() => { stop(); onHome(); }}
-    onHelp={replay} onReplay={replay} muted={muted} onVoice={toggle} controlsDisabled={!state || done || waiting} cheer={done || waiting}>
+    onHelp={() => { setHint(true); replay(); }} onReplay={replay} muted={muted} onVoice={toggle} controlsDisabled={!state || done || waiting} cheer={done || waiting}>
     {state ? <>
       <div className="reef-shelf" role="group" aria-label={m.reefShelf}>
         {REEF_SCENES.map((s, i) => <button key={s.id} className={state.scene === i ? "current" : ""}
-          disabled={waiting || state.scene === i || (i > 0 && !state.earned.includes(REEF_SCENES[i - 1].id))}
+          disabled={(waiting && !done) || state.scene === i || (i > 0 && !state.earned.includes(REEF_SCENES[i - 1].id))}
           onClick={() => visit(i)} aria-label={`${s.name}${state.earned.includes(s.id) ? `, ${m.completed}` : ""}`}
           aria-pressed={state.scene === i}><span aria-hidden="true">{s.icon} {state.earned.includes(s.id) ? "⭐" : ""}</span><span>{s.name}</span></button>)}
       </div>
@@ -103,12 +109,19 @@ export function ReefBuilderScreen({ onHome }: { onHome: () => void }) {
         </div>
         <ReefBuilderScene sceneId={scene.id} steps={steps} placed={state.placed} hideTargets={waiting} color={scene.color} selected={selected} hint={hint && !waiting}
           onTarget={place} registerTarget={(id, element) => { if (element) targets.current.set(id, element); else targets.current.delete(id); }} />
+        {done && showMovie && (
+          <video className="reef-movie" aria-label={labels.showReef} muted playsInline autoPlay
+            src="/videos/reef-party.mp4" onEnded={() => setShowMovie(false)} onError={() => setShowMovie(false)}
+            onCanPlay={event => { event.currentTarget.play().catch(() => setShowMovie(false)); }} />
+        )}
         {waiting && !done ? <div className="reef-next-overlay"><button className="thinking-next" onClick={next} aria-label={m.next}>➜</button></div> : null}
       </div>
       <div className="reef-tray">
         {done ? <>
-          <button className="thinking-icon" disabled={!ready} onClick={() => visit(state.scene)} aria-label={m.replayReef}>↻</button>
-          <button className="thinking-next" disabled={!ready} onClick={() => visit((state.scene + 1) % REEF_SCENES.length)} aria-label={m.newReef}>➜</button>
+          <button className="thinking-icon" onClick={() => visit(state.scene)} aria-label={m.replayReef}>↻</button>
+          <button className="thinking-icon" onClick={() => setShowMovie(!showMovie)}
+            aria-label={showMovie ? labels.close : labels.showReef}>{showMovie ? "✕" : "▶"}</button>
+          <button className="thinking-next" onClick={() => visit((state.scene + 1) % REEF_SCENES.length)} aria-label={m.newReef}>➜</button>
         </> : step && !waiting ? <>
           <button key={`${state.scene}-${state.placed}`} className={`reef-piece ${selected ? "selected" : ""}`} aria-label={symbolNames[step.symbol]} aria-pressed={selected}
             onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } setSelected(value => !value); playTap(); }}

@@ -6,20 +6,26 @@ import type { Game } from "@/lib/game-library";
 import { gameMessages } from "@/lib/game-messages";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { useSpeech } from "@/hooks/use-speech";
-import { IpadShell } from "@/components/game/ipad-shell";
+import "./activities.css";
 import { HomeScreen } from "@/components/game/home-screen";
 import { LessonScreen, type LetterCase } from "@/components/game/lesson-screen";
 import { ListenScreen } from "@/components/game/listen-screen";
 import { PlayScreen } from "@/components/game/play-screen";
 import { NotepadScreen } from "@/components/game/notepad-screen";
 import { SpellingScreen } from "@/components/game/spelling-screen";
-import { LetterRescueScreen } from "@/components/game/letter-rescue-screen";
-import { StickerBookScreen } from "@/components/game/sticker-book-screen";
-import { DrawScreen } from "@/components/game/draw-screen";
 import { MemoryMatchScreen } from "@/components/game/memory-match-screen";
 import { CountFeedScreen } from "@/components/game/count-feed-screen";
 import { ColoringScreen } from "@/components/game/coloring-screen";
+import { StickerBookScreen } from "@/components/game/sticker-book-screen";
 import { ShapeSortScreen } from "@/components/game/shape-sort-screen";
+
+const LetterRescueScreen = dynamic(() => import("@/components/game/letter-rescue-screen").then(m => m.LetterRescueScreen), {
+  loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
+});
+
+const DrawScreen = dynamic(() => import("@/components/game/draw-screen").then(m => m.DrawScreen), {
+  loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
+});
 
 const DanceScreen = dynamic(() => import("@/components/game/dance-screen").then(m => m.DanceScreen), {
   loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
@@ -106,11 +112,12 @@ export default function Home() {
   if (route.screen === "match") return <MemoryMatchScreen onHome={goHome} />;
   if (route.screen === "count") return <CountFeedScreen onHome={goHome} />;
   if (route.screen === "patterns") return <PatternsScreen onHome={goHome} />;
-  if (route.screen === "builder") return <ReefBuilderScreen onHome={goHome} />;
+  if (route.screen === "builder") return <ReefBuilderScreen language={language} onHome={goHome} />;
   if (route.screen === "dash") return <DashScreen onHome={goHome} />;
 
   if (route.screen === "lesson") return (
     <LessonScreen
+      language={language}
       index={route.index}
       onIndex={(i) => setRoute((r) => ({ ...r, index: Math.max(0, Math.min(35, i)) }))}
       onHome={goHome}
@@ -121,7 +128,7 @@ export default function Home() {
   );
 
   return (
-    <IpadShell>
+    <main className="activities">
       {route.screen === "listen" ? (
         <ListenScreen onHome={goHome} letterCase={letterCase} />
       ) : null}
@@ -131,9 +138,9 @@ export default function Home() {
       {route.screen === "notepad" ? <NotepadScreen onHome={goHome} /> : null}
       {route.screen === "spelling" ? <SpellingScreen onHome={goHome} /> : null}
       {route.screen === "rescue" ? <LetterRescueScreen onHome={goHome} /> : null}
-      {route.screen === "stickers" ? <StickerBookScreen onHome={goHome} /> : null}
-      {route.screen === "draw" ? <DrawScreen onHome={goHome} /> : null}
+      {route.screen === "stickers" ? <StickerBookScreen language={language} onMode={onMode} onHome={goHome} /> : null}
+      {route.screen === "draw" ? <DrawScreen language={language} onHome={goHome} /> : null}
       {route.screen === "shapes" ? <ShapeSortScreen onHome={goHome} /> : null}
-    </IpadShell>
+    </main>
   );
 }

@@ -44,6 +44,14 @@ describe("buildLetterRescueRound", () => {
     expect(Math.max(...distractorDistances)).toBeLessThanOrEqual(2);
   });
 
+  it("offers uncollected letters first and keeps playing with a full book", () => {
+    const alphabet = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+    const last = buildLetterRescueRound("C", () => 0, ["B"], undefined, alphabet.slice(0, -1));
+    expect(last.target.letter).toBe("Z");
+    const full = buildLetterRescueRound("A", () => 0, ["B"], undefined, alphabet);
+    expect(full.target.letter).toBe("C");
+  });
+
   it("does not repeat the previous target", () => {
     const first = buildLetterRescueRound(undefined, () => 0);
     const second = buildLetterRescueRound(first.target.letter, () => 0);

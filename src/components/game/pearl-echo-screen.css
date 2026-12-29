@@ -73,3 +73,13 @@
   .pearl-echo * { transition: none !important; }
   .pearl-echo .confetti { display: none; }
 }
+.pearl-echo [data-pearl] {
+  display: grid;
+  place-items: center;
+  color: #24164b;
+  line-height: 1;
+  text-shadow: 0 1px 3px white;
+}
+.echo-sequence span { font-size: clamp(18px, 4vmin, 40px); }
+.echo-shells button { container-type: inline-size; }
+.echo-shells button span { font-size: 28cqw; }

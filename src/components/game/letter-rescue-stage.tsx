@@ -16,51 +16,6 @@ interface LetterRescueStageProps {
   feedback: LetterRescueFeedback | null;
 }
 
-function bubbleLayout(index: number, count: number) {
-  // Match the CSS grid's visual centers through the perspective camera so the
-  // transparent toddler-sized buttons remain centered over every 3D bubble.
-  const spacing = count === 3 ? 5.05 : count === 4 ? 3.85 : 3.2;
-  const scale = count === 3 ? 1 : count === 4 ? 0.82 : 0.7;
-  return {
-    x: (index - (count - 1) / 2) * spacing,
-    y: -0.35,
-    scale,
-  };
-}
-
-function letterTexture(letter: string, color: string): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const context = canvas.getContext("2d");
-  if (!context) return new THREE.CanvasTexture(canvas);
-
-  const gradient = context.createRadialGradient(190, 150, 30, 256, 256, 250);
-  gradient.addColorStop(0, "rgba(255,255,255,0.98)");
-  gradient.addColorStop(1, "rgba(225,249,255,0.82)");
-  context.fillStyle = gradient;
-  context.beginPath();
-  context.arc(256, 256, 218, 0, Math.PI * 2);
-  context.fill();
-  context.lineWidth = 24;
-  context.strokeStyle = color;
-  context.stroke();
-  context.font = "900 300px Fredoka, Arial Rounded MT Bold, sans-serif";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.lineJoin = "round";
-  context.strokeStyle = "rgba(0,35,64,0.18)";
-  context.lineWidth = 28;
-  context.strokeText(letter, 256, 280);
-  context.fillStyle = color;
-  context.fillText(letter, 256, 280);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
 export function LetterRescueStage({
   options,
   roundKey,
@@ -98,21 +53,9 @@ export function LetterRescueStage({
       ring.material.color.set(option.color);
       ring.material.emissive.set(option.color);
 
-      const letter = group.children[2] as THREE.Mesh<
-        THREE.PlaneGeometry,
-        THREE.MeshBasicMaterial
-      >;
-      letter.material.map?.dispose();
-      letter.material.map = letterTexture(option.letter, option.color);
-      letter.material.needsUpdate = true;
-
-      const layout = bubbleLayout(index, options.length);
-      group.position.set(layout.x, layout.y, 0);
+      group.position.set(group.userData.baseX, group.userData.baseY, 0);
       group.rotation.set(0, 0, 0);
-      group.scale.setScalar(layout.scale);
-      group.userData.baseX = group.position.x;
-      group.userData.baseY = group.position.y;
-      group.userData.baseZ = group.position.z;
+      group.scale.setScalar(group.userData.baseScale);
     });
   }, [options, roundKey]);
 
@@ -226,7 +169,7 @@ export function LetterRescueStage({
     gate.position.set(0, 4.7, -6);
     scene.add(gate);
 
-    const bubbleGroups = optionsRef.current.map((option, index) => {
+    const bubbleGroups = optionsRef.current.map((option) => {
       const group = new THREE.Group();
       const bubble = new THREE.Mesh(
         new THREE.SphereGeometry(1.62, 36, 28),
@@ -255,23 +198,7 @@ export function LetterRescueStage({
       );
       group.add(ring);
 
-      const letter = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.34, 2.34),
-        new THREE.MeshBasicMaterial({
-          map: letterTexture(option.letter, option.color),
-          transparent: true,
-          depthWrite: false,
-        })
-      );
-      letter.position.z = 1.48;
-      group.add(letter);
-      const layout = bubbleLayout(index, optionsRef.current.length);
-      group.position.set(layout.x, layout.y, 0);
-      group.scale.setScalar(layout.scale);
-      group.userData.baseX = group.position.x;
-      group.userData.baseY = group.position.y;
-      group.userData.baseZ = group.position.z;
-      group.userData.baseScale = layout.scale;
+      group.userData.baseZ = 0;
       scene.add(group);
       return group;
     });
@@ -309,7 +236,7 @@ export function LetterRescueStage({
 
       bubbleGroups.forEach((group, index) => {
         const baseY = group.userData.baseY as number;
-        group.position.y = baseY + (reducedMotion ? 0 : Math.sin(time * 1.25 + index * 1.7) * 0.24);
+        group.position.y = baseY + (reducedMotion ? 0 : Math.sin(time * 1.25 + index * 1.7) * 0.1 * group.userData.baseScale);
         group.position.z = group.userData.baseZ as number;
         group.rotation.y = reducedMotion ? 0 : Math.sin(time * 0.7 + index) * 0.08;
         group.rotation.z = reducedMotion ? 0 : Math.sin(time * 0.9 + index) * 0.025;
@@ -347,14 +274,18 @@ export function LetterRescueStage({
     const resize = () => {
       const width = container.clientWidth || 1;
       const height = container.clientHeight || 1;
-      const visibleBounds = container.getBoundingClientRect();
-      // Area ratio remains correct when the portrait shell rotates 90°, while
-      // comparing width/height independently would swap the axes.
-      const visibleArea = visibleBounds.width * visibleBounds.height;
-      const visibleScale = visibleArea > 0
-        ? Math.sqrt(visibleArea / (width * height))
-        : 1;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio * visibleScale, 1.5));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      // Project the responsive CSS row into the z=0 plane. The DOM supplies
+      // the letters, so there is no second, drifting copy in the WebGL scene.
+      const worldHeight = 2 * camera.position.length() * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const spacing = worldHeight * Math.min(0.96 * width / height, 1.46) / bubbleGroups.length;
+      bubbleGroups.forEach((group, index) => {
+        const x = (index - (bubbleGroups.length - 1) / 2) * spacing;
+        const scale = spacing * 0.86 / 3.24;
+        group.position.set(x, -0.28, 0);
+        group.scale.setScalar(scale);
+        Object.assign(group.userData, { baseX: x, baseY: -0.28, baseScale: scale });
+      });
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();

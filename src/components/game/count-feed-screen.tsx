@@ -22,6 +22,7 @@ const COUNT_SPEECH_FALLBACK_MS = 3500;
 const CELEBRATION_FALLBACK_MS = 6000;
 
 interface FedFood {
+  dropped: boolean;
   id: number;
   /** Offset from the food to the friend, driving the fly-in animation. */
   dx: number;
@@ -44,6 +45,8 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
   const countingRef = useRef(false);
   const countRequestId = useRef(0);
   const countTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const drag = useRef<{ pointer: number; x: number; y: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
   const friendRef = useRef<HTMLDivElement | null>(null);
   const promptTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -118,13 +121,13 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
   );
 
   const onFood = useCallback(
-    (id: number, event: React.MouseEvent<HTMLButtonElement>) => {
+    (id: number, button: HTMLButtonElement, dropped = false) => {
       // Extra taps once the friend is full are simply ignored — no "wrong" feedback.
       if (countingRef.current || done || fed.some((piece) => piece.id === id)) return;
       clearPromptTimer();
-      const from = layoutCenter(event.currentTarget);
+      const from = layoutCenter(button);
       const to = friendRef.current ? layoutCenter(friendRef.current) : from;
-      const nextFed = [...fed, { id, dx: to.x - from.x, dy: to.y - from.y }];
+      const nextFed = [...fed, { id, dx: to.x - from.x, dy: to.y - from.y, dropped }];
       setFed(nextFed);
       playTap();
 
@@ -149,6 +152,30 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
     },
     [celebrate, clearPromptTimer, done, fed, playTap, round.target, speak]
   );
+
+  const moveFood = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const current = drag.current;
+    if (!current || current.pointer !== event.pointerId) return;
+    const x = event.clientX - current.x;
+    const y = event.clientY - current.y;
+    if (Math.hypot(x, y) > 8) current.moved = true;
+    if (current.moved) event.currentTarget.style.translate = `${x}px ${y}px`;
+  };
+
+  const releaseFood = (id: number, event: React.PointerEvent<HTMLButtonElement>) => {
+    const current = drag.current;
+    if (!current || current.pointer !== event.pointerId) return;
+    drag.current = null;
+    const button = event.currentTarget;
+    button.style.translate = "";
+    if (!current.moved || event.type !== "pointerup") return;
+    suppressClick.current = true;
+    const box = friendRef.current?.getBoundingClientRect();
+    if (box && event.clientX >= box.left - 22 && event.clientX <= box.right + 22 &&
+        event.clientY >= box.top - 22 && event.clientY <= box.bottom + 22) {
+      onFood(id, button, true);
+    } else playTap();
+  };
 
   const repeatPrompt = () => {
     clearPromptTimer();
@@ -192,6 +219,7 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
             aria-label={round.friend.word}
             style={{ backgroundPosition: friendPosition[round.friend.word] }}
           />
+          {count > 0 && <span className="bite-number" key={count} aria-hidden="true">{count}</span>}
           <div className="count-target">
             <span className="count-numeral" aria-label={`${count} of ${round.target}`}>
               <span className="count-current">{count}</span>
@@ -221,7 +249,7 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
               return (
                 <button
                   key={`${round.index}-${i}`}
-                  className={`count-shell ${fedShell ? "count-shell-fed" : ""} ${
+                  className={`count-shell ${fedShell ? "count-shell-fed" : ""} ${fedShell?.dropped ? "delivered" : ""} ${
                     done && !fedShell ? "count-shell-resting" : ""
                   }`}
                   style={
@@ -232,7 +260,20 @@ export function CountFeedScreen({ onHome }: CountFeedScreenProps) {
                         } as React.CSSProperties)
                       : undefined
                   }
-                  onClick={(event) => onFood(i, event)}
+                  onPointerDown={event => {
+                    if (!event.isPrimary || event.button !== 0) return;
+                    suppressClick.current = false;
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+                  }}
+                  onPointerMove={moveFood}
+                  onPointerUp={event => releaseFood(i, event)}
+                  onLostPointerCapture={event => releaseFood(i, event)}
+                  onPointerCancel={event => releaseFood(i, event)}
+                  onClick={event => {
+                    if (event.detail === 0 || !suppressClick.current) onFood(i, event.currentTarget);
+                    suppressClick.current = false;
+                  }}
                   disabled={done || counting || Boolean(fedShell)}
                   aria-label={`${food.one} ${i + 1}`}
                 >

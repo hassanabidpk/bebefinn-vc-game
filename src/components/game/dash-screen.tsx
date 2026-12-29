@@ -44,6 +44,7 @@ export function DashScreen({ onHome }: { onHome: () => void }) {
   const [wins, setWins] = useState(0);
   const [wave, setWave] = useState<DashWave | null>(null);
   const [lap, setLap] = useState(0);
+  const [helped, setHelped] = useState(false);
   const [caught, setCaught] = useState<number | null>(null);
   const [wobble, setWobble] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -66,7 +67,7 @@ export function DashScreen({ onHome }: { onHome: () => void }) {
     if (value !== wave.target) {
       playBoing();
       setWobble(id);
-      setTimeout(() => setWobble(current => (current === id ? null : current)), 500);
+      setHelped(true);
       return;
     }
     stop();
@@ -74,9 +75,12 @@ export function DashScreen({ onHome }: { onHome: () => void }) {
     playCelebrate();
     setCaught(id);
     const nextWins = wins + 1;
-    setWins(nextWins);
     timer.current = setTimeout(() => {
+      setWins(nextWins);
       setCaught(null);
+      setWobble(null);
+      setHelped(false);
+      setLap(0);
       setWave(buildWave(nextWins, Math.random, wave.target));
     }, NEXT_WAVE_MS);
   };
@@ -84,11 +88,13 @@ export function DashScreen({ onHome }: { onHome: () => void }) {
   // The target drove off without a catch: send the same call around again.
   const missed = (value: string) => {
     if (!wave || caught !== null || value !== wave.target) return;
+    setHelped(true);
     setLap(l => l + 1);
     say(dashPrompt(wave));
   };
 
-  const duration = dashDuration(wins);
+  const duration = dashDuration(wins, lap);
+  const score = wins + Number(caught !== null);
 
   return (
     <main className="dash-game">
@@ -100,29 +106,29 @@ export function DashScreen({ onHome }: { onHome: () => void }) {
             <Flag category={wave.category} value={wave.target} big />
           </button>
         ) : <span />}
-        <div className="dash-score" aria-label={`${wins} catches`}><span aria-hidden="true">⭐</span>{wins}</div>
+        <div className="dash-score" aria-label={`${score} catches`}><span aria-hidden="true">⭐</span>{score}</div>
         <button className="sea-button text-3xl" onClick={toggle} aria-label={muted ? "Turn voice on" : "Turn voice off"} aria-pressed={muted}>{muted ? "🤫" : "🗣️"}</button>
       </header>
 
       <div className="dash-road">
         {wave?.riders.map(r => (
           <button
-            key={`${wins}-${lap}-${r.id}`}
-            className={`dash-rider ${caught === r.id ? "caught" : ""} ${caught !== null && caught !== r.id ? "leaving" : ""}`}
+            key={`${wave.category}-${wave.target}-${lap}-${r.id}`}
+            className={`dash-rider ${helped && r.value === wave.target ? "dash-guide" : ""} ${caught === r.id ? "caught" : ""} ${caught !== null && caught !== r.id ? "leaving" : ""}`}
             style={{ top: `${r.lane * 33.3 + 2}%`, animationDuration: `${duration}s`, animationDelay: `${r.delay}s` }}
             onClick={() => tap(r.id, r.value)}
             onAnimationEnd={(e) => { if (e.target === e.currentTarget) missed(r.value); }}
             aria-label={r.value}
           >
             <Flag category={wave.category} value={r.value} />
-            <span className={`dash-rider-body ${wobble === r.id ? "wobble" : ""}`} aria-hidden="true" style={toyStyle(r.rider)} />
+            <span onAnimationEnd={() => setWobble(null)} className={`dash-rider-body ${wobble === r.id ? "wobble" : ""}`} aria-hidden="true" style={toyStyle(r.rider)} />
           </button>
         ))}
       </div>
 
       <div className={`dash-buddy ${caught !== null ? "cheer" : ""}`}><Mascot size={96} animation={caught !== null ? "talking" : "idle"} /></div>
       {caught !== null ? <Confetti key={`dash-${wins}`} /> : null}
-      {caught !== null && isSurpriseWin(wins) ? <SillyBurst key={`dash-silly-${wins}`} /> : null}
+      {caught !== null && isSurpriseWin(score) ? <SillyBurst key={`dash-silly-${wins}`} /> : null}
     </main>
   );
 }

@@ -143,12 +143,16 @@ export function buildLetterRescueRound(
   previousLetter?: string,
   random: () => number = Math.random,
   excludedLetters: readonly string[] = [],
-  difficulty: LetterRescueDifficulty = getLetterRescueDifficulty(0, 0)
+  difficulty: LetterRescueDifficulty = getLetterRescueDifficulty(0, 0),
+  collected: readonly string[] = []
 ): LetterRescueRound {
   const excluded = new Set(excludedLetters);
   if (previousLetter) excluded.add(previousLetter);
   const targets = LETTER_OPTIONS.filter((option) => !excluded.has(option.letter));
-  const target = targets[Math.floor(random() * targets.length)];
+  // Fill the sticker book without repeating letters within the same reef.
+  const missing = targets.filter(option => !collected.includes(option.letter));
+  const pool = missing.length ? missing : targets;
+  const target = pool[Math.floor(random() * pool.length)];
   const distractors = getDistractors(target, difficulty.optionCount - 1, difficulty, random);
 
   return {

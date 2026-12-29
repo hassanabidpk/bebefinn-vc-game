@@ -45,8 +45,7 @@ interface DragState {
   frame: LinearTransform;
 }
 
-/** Product of every ancestor's CSS transform — the iPad frame's scale, and
- *  its 90° rotation on portrait phones. */
+/** Convert pointer travel to local coordinates if a parent animates. */
 function getAncestorTransform(element: Element): LinearTransform {
   let matrix = new DOMMatrix();
   for (let node = element.parentElement; node; node = node.parentElement) {
@@ -83,6 +82,7 @@ interface ShapeSortScreenProps {
 export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
   const [round, setRound] = useState(() => ({ number: 1, ...buildShapeRound(1) }));
   const [placed, setPlaced] = useState<ShapeId[]>([]);
+  const [selectedHole, setSelectedHole] = useState<ShapeId | null>(null);
   const [selectedId, setSelectedId] = useState<ShapeId | null>(null);
   const [wrongHoleId, setWrongHoleId] = useState<ShapeId | null>(null);
   const [celebrating, setCelebrating] = useState(false);
@@ -126,6 +126,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
     setRound((current) => ({ number: current.number + 1, ...buildShapeRound(current.number + 1) }));
     setPlaced([]);
     setSelectedId(null);
+    setSelectedHole(null);
     setWrongHoleId(null);
     setCelebrating(false);
   }, []);
@@ -156,6 +157,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
     const nextPlaced = [...placed, shape.id];
     setPlaced(nextPlaced);
     setSelectedId(null);
+    setSelectedHole(null);
     if (nextPlaced.length >= round.holes.length) {
       celebrate(shape);
       return;
@@ -177,6 +179,8 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
       return;
     }
     if (celebrating || placed.includes(shape.id)) return;
+    if (selectedHole === shape.id) { place(shape); return; }
+    setSelectedHole(null);
     setSelectedId(selectedId === shape.id ? null : shape.id);
     speak(getShapeNamePhrase(shape));
   };
@@ -184,7 +188,9 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
   const onHoleClick = (hole: ShapeDef) => {
     if (celebrating) return;
     const piece = round.pieces.find((candidate) => candidate.id === selectedId);
-    // Nothing picked up (or the hole is already full): just name the hole.
+    if (!piece && !placed.includes(hole.id)) {
+      setSelectedHole(selectedHole === hole.id ? null : hole.id);
+    }
     if (!piece || placed.includes(hole.id)) {
       speak(getShapeNamePhrase(hole));
       return;
@@ -232,6 +238,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
     if (!drag.moved) {
       if (Math.hypot(dx, dy) < DRAG_START_PX) return;
       drag.moved = true;
+      setSelectedHole(null);
       setSelectedId(drag.shape.id);
       speak(getShapeNamePhrase(drag.shape));
     }
@@ -290,7 +297,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
         </button>
       </header>
 
-      <div className="shapes-body">
+      <div className="shapes-body" data-count={round.holes.length}>
         <div
           className={`shapes-board ${selectedId && !celebrating ? "picking" : ""}`}
           role="group"
@@ -306,7 +313,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
                   else holeRefs.current.delete(hole.id);
                 }}
                 className={`shapes-hole ${filled ? "filled" : ""} ${
-                  wrongHoleId === hole.id ? "try-again" : selectedId === hole.id && !filled ? "shape-hint" : ""
+                  wrongHoleId === hole.id ? "try-again" : (selectedId === hole.id || selectedHole === hole.id) && !filled ? "shape-hint" : ""
                 }`}
                 onClick={() => onHoleClick(hole)}
                 aria-label={filled ? `${hole.word}, sorted` : `${hole.word} hole`}
@@ -336,7 +343,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
               <div key={`${round.number}-${piece.id}`} className="shapes-tray-slot">
                 {placed.includes(piece.id) ? null : (
                   <button
-                    className={`shapes-piece ${selectedId === piece.id ? "selected" : ""}`}
+                    className={`shapes-piece ${selectedId === piece.id || selectedHole === piece.id ? "selected" : ""}`}
                     onClick={() => onPieceClick(piece)}
                     onPointerDown={(event) => startDrag(piece, event)}
                     onPointerMove={moveDrag}
