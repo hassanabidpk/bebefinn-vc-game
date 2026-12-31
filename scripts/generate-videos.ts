@@ -11,7 +11,9 @@
  *   npx tsx scripts/generate-videos.ts Lion Whale     # only these words
  *   npx tsx scripts/generate-videos.ts 1 2 3          # only these numbers
  *
- * Re-running skips words whose MP4 already exists, so it is resumable.
+ * Run a single batch at a time. Leave 30 seconds between completed jobs and
+ * the next submission. Check the provider for an outstanding job or charge
+ * before restarting after a failure. Existing MP4s are skipped.
  */
 import { mkdir, writeFile, access, readFile, readdir } from "node:fs/promises";
 import { constants as FS } from "node:fs";
@@ -56,6 +58,7 @@ function vertexToken(): string {
   return gcloud(["auth", "application-default", "print-access-token"]);
 }
 
+const VIDEO_COOLDOWN_MS = 30_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function loadDotEnvLocal() {
@@ -417,6 +420,7 @@ async function main() {
       skipped++;
       continue;
     }
+    if (made > 0) await sleep(VIDEO_COOLDOWN_MS);
     try {
       console.log(`\n[veo] generating: ${t.word}`);
       await runJob(apiKey, t.prompt, dest);
@@ -425,10 +429,13 @@ async function main() {
     } catch (err) {
       failed++;
       console.warn(`\n[veo] failed: ${t.word}`, err);
+      console.warn("[veo] Batch stopped. Check the last job before resuming.");
+      process.exitCode = 1;
+      break;
     }
   }
 
-  await writeManifest();
+  if (!failed) await writeManifest();
   console.log(`\n[veo] done — made=${made} skipped=${skipped} failed=${failed}`);
 }
 

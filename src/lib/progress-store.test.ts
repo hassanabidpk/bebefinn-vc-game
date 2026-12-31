@@ -68,6 +68,7 @@ describe("dance move stickers", () => {
       rescueLetters: [],
       spellWords: [],
       danceMoves: [],
+      awards: [],
     });
   });
 
@@ -81,4 +82,11 @@ describe("dance move stickers", () => {
     });
     expect(parseProgress(legacy).danceMoves).toEqual(["clap", "stomp"]);
   });
+});
+
+it("counts the chef sticker once even after multiple trips around the cafe", () => {
+  const first = withSticker(emptyProgress(), "awards", "chef");
+  const again = withSticker(parseProgress(JSON.stringify(first)), "awards", "chef");
+  expect(again.awards).toEqual(["chef"]);
+  expect(countStickers(again)).toBe(1);
 });

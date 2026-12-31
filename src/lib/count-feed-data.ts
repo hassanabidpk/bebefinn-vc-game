@@ -8,14 +8,13 @@
 export interface CountFeedFood {
   emoji: string;
   /** Spoken name for one, e.g. "crab". */
-  one: string;
+  one: "crab" | "seaweed" | "shrimp" | "worm" | "fish";
   /** Spoken name for several, e.g. "crabs". */
   many: string;
 }
 
 export interface CountFeedFriend {
-  /** Key passed to AnimalPhoto — every friend has a real /animals/ photo. */
-  word: string;
+  word: "Octopus" | "Turtle" | "Whale" | "Fish" | "Shark";
   color: string;
   /** What this friend really eats in the sea. */
   food: CountFeedFood;
@@ -141,3 +140,32 @@ export const COUNT_FEED_PHRASES: readonly string[] = [
     ),
   ]),
 ];
+
+/** Five meals earn a chef sticker. Resume at the next friend on this device. */
+const FEED_SAVE = "ocean-buddy-cafe-v1";
+
+export function parseMeals(raw: string | null) {
+  const completed = Number(raw);
+  return Number.isSafeInteger(completed) && completed > 0 ? completed : 0;
+}
+
+export function mealsServed() {
+  try { return parseMeals(localStorage.getItem(FEED_SAVE)); }
+  catch { return 0; }
+}
+
+export function saveMeals(completed: number) {
+  try { localStorage.setItem(FEED_SAVE, String(completed)); }
+  catch { /* Play continues when the device blocks storage. */ }
+}
+
+export function mealProgress(index: number, done: boolean) {
+  const size = COUNT_FEED_FRIENDS.length;
+  const stars = index % size + Number(done);
+  return { stars, award: stars === size };
+}
+
+// Prefer a single line of plates. Keep two or three balanced rows on small screens.
+export function plateColumns(count: number, capacity: number) {
+  return Math.ceil(count / Math.ceil(count / capacity));
+}

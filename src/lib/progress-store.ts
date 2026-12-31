@@ -15,14 +15,16 @@ export interface StickerProgress {
   spellWords: string[];
   /** Moves tapped on cue in ABC Dance Party. */
   danceMoves: string[];
+  /** Awards for finishing a whole activity. */
+  awards: string[];
 }
 
-export type StickerKind = "rideAnimals" | "rescueLetters" | "spellWords" | "danceMoves";
+export type StickerKind = "rideAnimals" | "rescueLetters" | "spellWords" | "danceMoves" | "awards";
 
 const STORAGE_KEY = "ocean-buddy-progress-v1";
 
 export function emptyProgress(): StickerProgress {
-  return { version: 1, rideAnimals: [], rescueLetters: [], spellWords: [], danceMoves: [] };
+  return { version: 1, rideAnimals: [], rescueLetters: [], spellWords: [], danceMoves: [], awards: [] };
 }
 
 /** Add one sticker, keeping insertion order and ignoring duplicates. */
@@ -40,7 +42,8 @@ export function countStickers(progress: StickerProgress): number {
     progress.rideAnimals.length +
     progress.rescueLetters.length +
     progress.spellWords.length +
-    progress.danceMoves.length
+    progress.danceMoves.length +
+    progress.awards.length
   );
 }
 
@@ -59,6 +62,7 @@ export function parseProgress(raw: string | null): StickerProgress {
       rescueLetters: list(data.rescueLetters),
       spellWords: list(data.spellWords),
       danceMoves: [...new Set(danceMoves)],
+      awards: [...new Set(list(data.awards))],
     };
   } catch {
     return emptyProgress();

@@ -565,26 +565,28 @@ export function useGameAudio() {
     });
   }, [getAudioContext]);
 
-  const playAnimalSound = useCallback((word: string, onEnd?: () => void) => {
-    if (typeof window === "undefined") return;
-
+  const stopAnimalSound = useCallback(() => {
     if (animalSoundTimerRef.current !== null) {
       clearTimeout(animalSoundTimerRef.current);
       animalSoundTimerRef.current = null;
     }
+    const audio = currentAnimalAudioRef.current;
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.currentTime = 0;
+      currentAnimalAudioRef.current = null;
+    }
+  }, []);
 
+  const playAnimalSound = useCallback((word: string, onEnd?: () => void) => {
+    if (typeof window === "undefined") return;
+    stopAnimalSound();
     const key = word.toLowerCase();
     const file = ANIMAL_SOUND_FILES[key];
 
     if (file) {
-      // Stop any currently playing animal sound
-      if (currentAnimalAudioRef.current) {
-        currentAnimalAudioRef.current.onended = null;
-        currentAnimalAudioRef.current.onerror = null;
-        currentAnimalAudioRef.current.pause();
-        currentAnimalAudioRef.current.currentTime = 0;
-      }
-
       let audio = animalAudioCacheRef.current.get(key);
       if (!audio) {
         audio = new Audio(file);
@@ -1117,7 +1119,7 @@ export function useGameAudio() {
         onEnd();
       }, SYNTH_ANIMAL_SOUND_DURATION_MS);
     }
-  }, [getAudioContext]);
+  }, [getAudioContext, stopAnimalSound]);
 
   useEffect(() => {
     const cache = animalAudioCacheRef.current;
@@ -1143,6 +1145,7 @@ export function useGameAudio() {
   return {
     isMusicPlaying,
     playAnimalSound,
+    stopAnimalSound,
     playApplause,
     playBoing,
     playCelebrate,
