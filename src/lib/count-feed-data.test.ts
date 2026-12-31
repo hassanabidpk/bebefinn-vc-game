@@ -10,6 +10,7 @@ import {
   getCountFeedPraisePhrase,
   getCountFeedPromptPhrase,
   pickTarget,
+  mealProgress, parseMeals, plateColumns,
   foodCountFor,
   targetRangeForRound,
 } from "./count-feed-data";
@@ -134,5 +135,30 @@ describe("phrases", () => {
     expect(COUNT_FEED_PHRASES).toHaveLength(expected.size);
     expect(COUNT_FEED_PHRASES).toHaveLength(110);
     expect(COUNT_FEED_PHRASES).toContain("Ten!");
+  });
+});
+
+describe("cafe progress", () => {
+  it("awards a chef sticker only on the last bite of a five-friend trip", () => {
+    for (let i = 0; i < 20; i++) {
+      expect(mealProgress(i, false)).toEqual({ stars: i % 5, award: false });
+      expect(mealProgress(i, true)).toEqual({ stars: 1 + i % 5, award: i % 5 === 4 });
+    }
+  });
+
+  it("resumes with the next friend and ignores damaged saves", () => {
+    expect(friendForRound(parseMeals("7")).word).toBe("Whale");
+    for (const value of [null, "-2", "1.2", "NaN", "9007199254740992"]) expect(parseMeals(value)).toBe(0);
+  });
+
+  it("keeps up to twelve servings within the available rows", () => {
+    for (const capacity of [4, 6]) {
+      for (let target = 1; target <= COUNT_FEED_MAX; target++) {
+        const n = foodCountFor(target);
+        const columns = plateColumns(n, capacity);
+        expect(columns).toBeLessThanOrEqual(capacity);
+        expect(Math.ceil(n / columns)).toBeLessThanOrEqual(12 / capacity);
+      }
+    }
   });
 });

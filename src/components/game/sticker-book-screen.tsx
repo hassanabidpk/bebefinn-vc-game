@@ -34,7 +34,8 @@ export function StickerBookScreen({ onHome, language, onMode }: StickerBookScree
   const { playAnimalSound, playTap } = useGameAudio();
 
   const total = countStickers(progress);
-  const possible = STICKER_ANIMALS.length + ALPHABET.length + spellingWords.length + DANCE_MOVES.length;
+  const chef = progress.awards.includes("chef");
+  const possible = 1 + STICKER_ANIMALS.length + ALPHABET.length + spellingWords.length + DANCE_MOVES.length;
 
   const tapAnimal = (word: string, soundKey?: string) => {
     playTap();
@@ -60,6 +61,12 @@ export function StickerBookScreen({ onHome, language, onMode }: StickerBookScree
         <section className="sticker-shelf">
           <h2 className="sticker-shelf-title">🐾 {m.friends}<button onClick={() => onMode("dance")}>{m.games.dance} ▶</button></h2>
           <div className="sticker-grid sticker-grid-animals">
+            <button className={`sticker-card ${chef ? "earned" : "locked"}`}
+              onClick={() => onMode("count")} aria-label={m.games.count}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/assets/images/feed-prize.webp" alt="" draggable={false} />
+              <span className="sticker-card-label">{chef ? m.cafe.award : "⭐ ▶"}</span>
+            </button>
             {STICKER_ANIMALS.map((animal) => {
               const earned = progress.rideAnimals.includes(animal.word);
               return (
