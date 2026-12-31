@@ -23,7 +23,7 @@ export function HomeScreen({ page, language, music, onMode, onPage, onMusic }: H
 
   // These lightweight atlases are shared by the first games and Pearl Echo.
   useEffect(() => {
-    for (const name of ["friends", "riders", "dash", "dance"]) {
+    for (const name of ["friends", "dance"]) {
       const image = new Image();
       image.src = "/assets/images/" + name + ".webp";
     }

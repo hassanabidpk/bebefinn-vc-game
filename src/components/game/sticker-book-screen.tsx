@@ -3,12 +3,15 @@
 import { useEffect, useState } from "react";
 import { getReadableRescueColor } from "@/lib/letter-rescue-data";
 import { getLibraryMessages, type Game } from "@/lib/game-library";
+import { DASH_RIDERS } from "@/lib/dash-data";
+import { dashWords } from "@/lib/dash-words";
 import { spellingWords } from "@/lib/spelling-data";
 import { getStandaloneLetterSpeech } from "@/lib/tts-phrases";
 import { getDanceMovePhrase, getStickerPhrase } from "@/lib/game-speech";
 import { DANCE_MOVES } from "@/lib/dance-cues";
 import { countStickers, emptyProgress, loadProgress, type StickerProgress } from "@/lib/progress-store";
 import { useFriendlySpeech } from "@/hooks/use-friendly-speech";
+import { useGameNarration } from "@/hooks/use-game-narration";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { AnimalPhoto } from "./animal-photo";
 import { BubbleBackground } from "./ocean-stage";
@@ -24,18 +27,20 @@ interface StickerBookScreenProps {
 
 export function StickerBookScreen({ onHome, language, onMode }: StickerBookScreenProps) {
   const m = getLibraryMessages(language);
+  const dino = dashWords(language);
   // Load on the client only, after mount, so SSR and hydration agree.
   const [progress, setProgress] = useState<StickerProgress>(emptyProgress);
   useEffect(() => {
     setProgress(loadProgress());
   }, []);
 
+  const { say } = useGameNarration(language);
   const { speak } = useFriendlySpeech();
   const { playAnimalSound, playTap } = useGameAudio();
 
   const total = countStickers(progress);
   const chef = progress.awards.includes("chef");
-  const possible = 1 + STICKER_ANIMALS.length + ALPHABET.length + spellingWords.length + DANCE_MOVES.length;
+  const possible = 1 + DASH_RIDERS.length + STICKER_ANIMALS.length + ALPHABET.length + spellingWords.length + DANCE_MOVES.length;
 
   const tapAnimal = (word: string, soundKey?: string) => {
     playTap();
@@ -58,6 +63,26 @@ export function StickerBookScreen({ onHome, language, onMode }: StickerBookScree
       </header>
 
       <div className="sticker-book-shelves">
+        <section className="sticker-shelf">
+          <h2 className="sticker-shelf-title">{dino.collection}<button onClick={() => onMode("dash")}>{m.games.dash} ▶</button></h2>
+          <div className="sticker-grid">
+            {DASH_RIDERS.map(id => {
+              const earned = progress.awards.includes(`dash-${id}`);
+              return <button key={id} className={`sticker-card ${earned ? "earned" : "locked"}`}
+                aria-label={earned ? dino.racers[id] : m.games.dash}
+                onClick={() => {
+                  if (!earned) return onMode("dash");
+                  playTap();
+                  say(dino.racers[id]);
+                }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img loading="lazy" src={`/dash/${earned ? "baby-" + id : "egg"}.webp`} alt="" draggable={false}/>
+                <span className="sticker-card-label">{earned ? "🔊" : "?"}</span>
+              </button>;
+            })}
+          </div>
+        </section>
+
         <section className="sticker-shelf">
           <h2 className="sticker-shelf-title">🐾 {m.friends}<button onClick={() => onMode("dance")}>{m.games.dance} ▶</button></h2>
           <div className="sticker-grid sticker-grid-animals">
