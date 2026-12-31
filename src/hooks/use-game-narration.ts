@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** Device-only English speech; bounded completion and request IDs isolate stale callbacks. */
-export function useGameNarration() {
+/** Device-only speech; bounded completion and request IDs isolate stale callbacks. */
+export function useGameNarration(language = "en") {
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const [muted, setMuted] = useState(false);
   const request = useRef(0);
@@ -31,15 +31,16 @@ export function useGameNarration() {
       if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { finish(); return; }
       const line = new SpeechSynthesisUtterance(text);
       const voices = window.speechSynthesis.getVoices();
-      const voice = voices.find(v => v.lang === "en-US") ?? voices.find(v => v.lang.startsWith("en"));
-      line.lang = voice?.lang ?? "en-US";
+      const locale = language.startsWith("ko") ? "ko-KR" : "en-US";
+      const voice = voices.find(v => v.lang === locale) ?? voices.find(v => v.lang.startsWith(locale.slice(0, 2)));
+      line.lang = voice?.lang ?? locale;
       if (voice) line.voice = voice;
       line.rate = .82; line.pitch = 1.06;
       line.onend = finish; line.onerror = finish;
       utterance.current = line;
       window.speechSynthesis.speak(line);
     } catch { finish(); }
-  }, [muted, stop]);
+  }, [language, muted, stop]);
   const toggle = useCallback(() => { stop(); setMuted(value => !value); }, [stop]);
   useEffect(() => stop, [stop]);
   return { say, stop, muted, toggle };

@@ -1,134 +1,257 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { useGameNarration } from "@/hooks/use-game-narration";
-import { buildWave, DASH_COLORS, dashDuration, dashPrompt, type DashCategory, type DashWave, type Rider } from "@/lib/dash-data";
+import {
+  buildWave, catchRider, DASH_GOAL, DASH_RIDERS, DASH_SAVE, dashDuration,
+  dashPrompt, lanePosition, parseDash, TRACKS, type DashProgress, type DashRider,
+} from "@/lib/dash-data";
+import { dashWords } from "@/lib/dash-words";
+import { earnSticker, loadProgress } from "@/lib/progress-store";
+import { StarRun } from "./star-run";
+import { DashKart } from "./dash-kart";
+import { DashBadge } from "./dash-badge";
 import { Confetti } from "./confetti";
-import { Mascot } from "./mascot";
-import { SillyBurst, isSurpriseWin } from "./silly-burst";
+import "./dash-screen.css";
 
-// Horizontal pixel bounds within each row of the 1983 × 793 sprite sheet.
-const toys: Record<Rider, [number, number, number]> = {
-  fire: [0, 421, 0], police: [421, 811, 0], taxi: [811, 1195, 0],
-  tractor: [1195, 1573, 0], bus: [1573, 1983, 0],
-  race: [0, 434, 1], rex: [434, 785, 1], sauropod: [785, 1182, 1],
-  ambulance: [1182, 1574, 1], pickup: [1574, 1983, 1],
-};
+const pictures = [
+  "egg", ...Object.values(TRACKS),
+  ...DASH_RIDERS.flatMap(id => [`kart-${id}`, `baby-${id}`]),
+];
+const stars = Array.from({ length: DASH_GOAL }, (_, i) => i);
+type Phase = "drive" | "boost" | "bonus" | "egg" | "baby";
+interface Jump { lane: number; x: number; y: number; dx: number; dy: number }
 
-function toyStyle(rider: Rider) {
-  const [left, right, row] = toys[rider];
-  const width = right - left;
-  return {
-    backgroundSize: `${198300 / width}% 200%`,
-    backgroundPosition: `${100 * left / (1983 - width)}% ${row * 100}%`,
-    aspectRatio: width / (793 / 2),
-  };
+function loadRace() {
+  try { return parseDash(localStorage.getItem(DASH_SAVE)); }
+  catch { return parseDash(null); }
 }
 
-const NEXT_WAVE_MS = 800;
-
-function Flag({ category, value, big }: { category: DashCategory; value: string; big?: boolean }) {
-  const color = DASH_COLORS.find(c => c.id === value);
-  return (
-    <span className={`dash-flag ${big ? "big" : ""}`} style={category === "color" ? { background: color?.hex } : undefined}>
-      {category === "color" ? "" : value}
-    </span>
-  );
+function saveRace(progress: DashProgress) {
+  try { localStorage.setItem(DASH_SAVE, JSON.stringify(progress)); }
+  catch { /* Private browsing still allows a full race. */ }
 }
 
-/** Dino & Truck Dash — fast tapping: catch the rider Ocean Buddy calls. */
-export function DashScreen({ onHome }: { onHome: () => void }) {
-  const { say, stop, muted, toggle } = useGameNarration();
-  const { playBoing, playCelebrate, playHonk, playPop } = useGameAudio();
-  const [wins, setWins] = useState(0);
-  const [wave, setWave] = useState<DashWave | null>(null);
-  const [lap, setLap] = useState(0);
-  const [helped, setHelped] = useState(false);
-  const [caught, setCaught] = useState<number | null>(null);
+function nextWave(progress: DashProgress, last?: string) {
+  const { awards } = loadProgress();
+  const collected = DASH_RIDERS.filter(id => awards.includes(`dash-${id}`));
+  return buildWave(progress.wins - Number(!!progress.egg), Math.random, last, collected);
+}
+
+export function DashScreen({ onHome, language }: { onHome: () => void; language: string }) {
+  const words = dashWords(language);
+  const { say, stop, toggle, muted } = useGameNarration(language);
+  const { playPop, playHonk, playWhee, playCelebrate, playBoing, playNext } = useGameAudio();
+  const [progress, setProgress] = useState(loadRace);
+  const [wave, setWave] = useState(() => nextWave(progress));
+  const [phase, setPhase] = useState<Phase>(progress.egg ? "egg" : "drive");
+  const [ready, setReady] = useState(false);
+  const [parked, setParked] = useState(false);
+  const [guided, setGuided] = useState(false);
   const [wobble, setWobble] = useState<number | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [jump, setJump] = useState<Jump | null>(null);
+  const locked = useRef(false);
+  const meter = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const held = useRef(false);
+  const phaseAngle = useRef(0);
+  const prompt = dashPrompt(wave, language);
+  const filled = progress.egg ? DASH_GOAL : progress.wins % DASH_GOAL;
+  const racing = phase === "drive";
+  const showEgg = phase === "egg" || phase === "baby";
+  const freeze = parked || showEgg;
+  const finishBonus = useCallback(() => setPhase("egg"), []);
 
-  // Built after mount so server and client markup match.
-  useEffect(() => { setWave(buildWave(0)); }, []);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-
-  // Each new wave: honk, then one short call-out. Taps work right away.
   useEffect(() => {
-    if (!wave) return;
-    playHonk();
-    say(dashPrompt(wave));
-  }, [wave, playHonk, say]);
+    let active = true;
+    const assets = pictures.map(name => {
+      const image = new Image();
+      image.src = `/dash/${name}.webp`;
+      return image.decode();
+    });
+    Promise.allSettled(assets).then(() => { if (active) setReady(true); });
+    return () => { active = false; };
+  }, []);
 
-  const repeat = useCallback(() => { if (wave) say(dashPrompt(wave)); }, [say, wave]);
+  useEffect(() => {
+    if (!ready || phase === "boost") return;
+    if (phase === "bonus") say(words.bonus);
+    else if (phase === "egg") say(words.egg);
+    else if (phase === "baby" && progress.egg) say(words.racers[progress.egg]);
+    else say(prompt);
+    return stop;
+  }, [ready, phase, prompt, say, stop, progress.egg, words]);
 
-  const tap = (id: number, value: string) => {
-    if (!wave || caught !== null) return;
-    if (value !== wave.target) {
+  useEffect(() => {
+    if (!ready || !racing || guided) return;
+    const id = setTimeout(() => setGuided(true), 6000);
+    return () => clearTimeout(id);
+  }, [ready, racing, guided]);
+
+  useEffect(() => {
+    if (wobble === null) return;
+    const id = setTimeout(() => setWobble(null), 450);
+    return () => clearTimeout(id);
+  }, [wobble]);
+
+  // The moving road gives a sense of speed. Every answer stays within reach.
+  useEffect(() => {
+    if (!ready || !track.current || !racing) return;
+    const lanes = [...track.current.querySelectorAll<HTMLElement>(".kart-run")];
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const period = 1000 * dashDuration(progress.wins, guided ? 2 : 0);
+    let previous = performance.now();
+    let frame = 0;
+    const drive = (now: number) => {
+      const elapsed = Math.min(64, now - previous);
+      previous = now;
+      if (!held.current && !parked && !reduced.matches) phaseAngle.current += elapsed * Math.PI / period;
+      for (const [i, lane] of lanes.entries()) {
+        const x = lanePosition(i, reduced.matches ? 0 : phaseAngle.current);
+        lane.style.transform = `translate3d(${x * 100}%,0,0)`;
+      }
+      if (!parked && !reduced.matches) frame = requestAnimationFrame(drive);
+    };
+    const restart = () => {
+      cancelAnimationFrame(frame);
+      drive(performance.now());
+    };
+    restart();
+    reduced.addEventListener("change", restart);
+    return () => {
+      reduced.removeEventListener("change", restart);
+      cancelAnimationFrame(frame);
+    };
+  }, [ready, racing, parked, progress.wins, guided]);
+
+  const advance = useCallback(() => {
+    const saved = { wins: progress.wins, egg: null };
+    setProgress(saved);
+    setWave(nextWave(saved, wave.target));
+    setPhase("drive");
+    setJump(null);
+    setGuided(false);
+    setWobble(null);
+    locked.current = false;
+  }, [progress.wins, wave.target]);
+
+  useEffect(() => {
+    if (phase !== "boost") return;
+    const id = setTimeout(() => {
+      if (progress.egg) setPhase("bonus");
+      else advance();
+    }, 1120);
+    return () => clearTimeout(id);
+  }, [phase, progress.egg, advance]);
+
+  function tap(rider: DashRider, button: HTMLButtonElement) {
+    if (!ready || !racing || locked.current) return;
+    if (rider.value !== wave.target) {
       playBoing();
-      setWobble(id);
-      setHelped(true);
+      setWobble(rider.lane);
+      setGuided(true);
+      say(prompt);
       return;
     }
+    locked.current = true;
+    held.current = false;
     stop();
     playPop();
+    playWhee();
+    const next = catchRider(progress, rider.rider);
+    const b = button.getBoundingClientRect();
+    const star = meter.current!.children[filled].getBoundingClientRect();
+    const x = b.left + b.width / 2, y = b.top + b.height / 2;
+    setJump({ lane: rider.lane, x, y, dx: star.left + star.width / 2 - x, dy: star.top + star.height / 2 - y });
+    setWobble(null);
+    saveRace(next);
+    setProgress(next);
+    setPhase("boost");
+  }
+
+  function hatch() {
+    if (phase !== "egg" || !progress.egg) return;
     playCelebrate();
-    setCaught(id);
-    const nextWins = wins + 1;
-    timer.current = setTimeout(() => {
-      setWins(nextWins);
-      setCaught(null);
-      setWobble(null);
-      setHelped(false);
-      setLap(0);
-      setWave(buildWave(nextWins, Math.random, wave.target));
-    }, NEXT_WAVE_MS);
-  };
-
-  // The target drove off without a catch: send the same call around again.
-  const missed = (value: string) => {
-    if (!wave || caught !== null || value !== wave.target) return;
-    setHelped(true);
-    setLap(l => l + 1);
-    say(dashPrompt(wave));
-  };
-
-  const duration = dashDuration(wins, lap);
-  const score = wins + Number(caught !== null);
+    earnSticker("awards", `dash-${progress.egg}`);
+    saveRace({ wins: progress.wins, egg: null });
+    setPhase("baby");
+  }
 
   return (
-    <main className="dash-game">
+    <main className="dash-game" data-world={TRACKS[wave.category]} data-phase={phase}
+      data-frozen={freeze} data-ready={ready} lang={language}>
+      <div className="rally-horizon" aria-hidden="true"/>
       <header className="dash-header">
-        <button className="sea-button text-3xl" onClick={() => { stop(); onHome(); }} aria-label="Back home">←</button>
-        {wave ? (
-          <button className="dash-call" onClick={repeat} aria-label={`Say it again: ${dashPrompt(wave)}`}>
-            <span aria-hidden="true">🔊</span>
-            <Flag category={wave.category} value={wave.target} big />
-          </button>
-        ) : <span />}
-        <div className="dash-score" aria-label={`${score} catches`}><span aria-hidden="true">⭐</span>{score}</div>
-        <button className="sea-button text-3xl" onClick={toggle} aria-label={muted ? "Turn voice on" : "Turn voice off"} aria-pressed={muted}>{muted ? "🤫" : "🗣️"}</button>
+        <button className="rally-control" onClick={() => { stop(); onHome(); }} aria-label={words.back}>←</button>
+        <button className="rally-control" aria-label={words.voice} aria-pressed={!muted} onClick={toggle}>
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M3 15h7l10-8v26l-10-8H3Z" fill="currentColor"/>
+            <path d={muted ? "M26 15l10 10m0-10L26 25" : "M26 14q6 6 0 12M31 8q12 12 0 24"}/>
+          </svg>
+        </button>
+        {phase === "bonus" && <button className="dash-call bonus-call" onClick={() => say(words.bonus)}>{words.bonus}</button>}
+        {(racing || phase === "boost") && <button className="dash-call" aria-label={`${words.hear}: ${prompt}`}
+          disabled={!racing || !ready} onClick={() => { playHonk(); say(prompt); }}>
+          <DashBadge category={wave.category} value={wave.target}/>
+          <span>{prompt}</span>
+        </button>}
+        <div className="dash-score" aria-label={`${progress.wins} ${words.stars}`}>
+          <span aria-hidden="true">★</span>{progress.wins}
+        </div>
+        <button className="rally-control park" onClick={() => { setParked(!parked); playPop(); }}
+          disabled={phase === "boost" || showEgg} aria-pressed={parked} aria-label={parked ? words.resume : words.pause}>
+          {parked ? "▶" : <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 9v22m14-22v22"/></svg>}
+        </button>
       </header>
-
-      <div className="dash-road">
-        {wave?.riders.map(r => (
-          <button
-            key={`${wave.category}-${wave.target}-${lap}-${r.id}`}
-            className={`dash-rider ${helped && r.value === wave.target ? "dash-guide" : ""} ${caught === r.id ? "caught" : ""} ${caught !== null && caught !== r.id ? "leaving" : ""}`}
-            style={{ top: `${r.lane * 33.3 + 2}%`, animationDuration: `${duration}s`, animationDelay: `${r.delay}s` }}
-            onClick={() => tap(r.id, r.value)}
-            onAnimationEnd={(e) => { if (e.target === e.currentTarget) missed(r.value); }}
-            aria-label={r.value}
-          >
-            <Flag category={wave.category} value={r.value} />
-            <span onAnimationEnd={() => setWobble(null)} className={`dash-rider-body ${wobble === r.id ? "wobble" : ""}`} aria-hidden="true" style={toyStyle(r.rider)} />
-          </button>
-        ))}
+      <div className="rally-meter" ref={meter} aria-label={`${words.stars} ${filled}/${DASH_GOAL}`}>
+        {stars.map(i => <span key={i} data-gold={i<filled} aria-hidden="true">★</span>)}
+        <i aria-hidden="true"/>
       </div>
 
-      <div className={`dash-buddy ${caught !== null ? "cheer" : ""}`}><Mascot size={96} animation={caught !== null ? "talking" : "idle"} /></div>
-      {caught !== null ? <Confetti key={`dash-${wins}`} /> : null}
-      {caught !== null && isSurpriseWin(score) ? <SillyBurst key={`dash-silly-${wins}`} /> : null}
+      <div className="dash-road" ref={track}>
+        <div className="dash-rail" aria-hidden="true"/>
+        {wave.riders.map(rider => {
+          const winner = rider.lane === jump?.lane;
+          return <div key={rider.lane} className={`dash-lane ${winner ? "leading" : ""}`}>
+            <div className="kart-run">
+              {phase !== "bonus" && <button className={`dash-rider ${racing && guided && rider.value === wave.target ? "dash-guide" : ""}
+                ${winner ? "caught" : ""} ${wobble === rider.lane ? "wobble" : ""}`}
+                aria-label={`${words.racers[rider.rider]} · ${rider.value}`}
+                disabled={!racing || !ready}
+                onPointerDown={event => {
+                  if (!event.isPrimary || event.button !== 0) return;
+                  held.current = true;
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+                onLostPointerCapture={() => { held.current = false; }}
+                onClick={event => tap(rider, event.currentTarget)}>
+                <DashKart entry={rider} category={wave.category}/>
+              </button>}
+            </div>
+          </div>;
+        })}
+        <div className="dash-rail bottom" aria-hidden="true"/>
+        {phase === "bonus" && progress.egg && <StarRun winner={progress.egg} language={language} parked={parked} onDone={finishBonus}/>}
+      </div>
+      <div className="rally-verge" aria-hidden="true"/>
+      {jump && phase === "boost" && <div className="catch-star" aria-hidden="true" style={{
+        left: jump.x, top: jump.y, "--dx": jump.dx+"px", "--dy": jump.dy+"px",
+      } as CSSProperties}>★</div>}
+      {showEgg && progress.egg && <section className="rally-reward" aria-live="polite">
+        {phase === "egg" ? <>
+          <h2>{words.egg}</h2>
+          <button className="hatch-egg" onClick={hatch} aria-label={words.egg}><span aria-hidden="true">☝</span></button>
+        </> : <>
+          <h2>{words.racers[progress.egg]}</h2>
+          <div className="baby-dino" role="img" aria-label={words.racers[progress.egg]}
+            style={{ backgroundImage: `url("/dash/baby-${progress.egg}.webp")` }}/>
+          <button className="race-next" onClick={() => { playNext(); advance(); }} aria-label={words.next}>
+            {words.next} ➜
+          </button>
+          <Confetti/>
+        </>}
+      </section>}
     </main>
   );
 }

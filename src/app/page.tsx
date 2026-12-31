@@ -116,7 +116,7 @@ export default function Home() {
   if (route.screen === "count") return <CountFeedScreen language={language} onHome={goHome} />;
   if (route.screen === "patterns") return <PatternsScreen onHome={goHome} />;
   if (route.screen === "builder") return <ReefBuilderScreen language={language} onHome={goHome} />;
-  if (route.screen === "dash") return <DashScreen onHome={goHome} />;
+  if (route.screen === "dash") return <DashScreen language={language} onHome={goHome} />;
 
   if (route.screen === "lesson") return (
     <LessonScreen
