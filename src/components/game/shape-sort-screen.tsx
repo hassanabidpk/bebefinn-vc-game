@@ -64,6 +64,8 @@ interface ShapeGlyphProps {
 function ShapeGlyph({ shape, className }: ShapeGlyphProps) {
   return (
     <svg className={className} viewBox={SHAPE_VIEW_BOX} aria-hidden="true" focusable="false">
+      {className !== "shapes-hole-svg" && <path d={shape.path} transform="translate(0 6)"
+        fill="#814420" stroke="#814420" strokeWidth={5} strokeLinejoin="round"/>}
       <path
         d={shape.path}
         fill={shape.color}
@@ -71,6 +73,10 @@ function ShapeGlyph({ shape, className }: ShapeGlyphProps) {
         strokeWidth={5}
         strokeLinejoin="round"
       />
+      {className !== "shapes-hole-svg" && <g transform={shape.id === "triangle" ? "translate(0 10)" : undefined}>
+        <circle cx="41" cy="47" r="3.7" fill="#132d49"/><circle cx="59" cy="47" r="3.7" fill="#132d49"/>
+        <path d="M44 55Q50 63 56 55" fill="none" stroke="#132d49" strokeWidth="3" strokeLinecap="round"/>
+      </g>}
     </svg>
   );
 }
@@ -323,8 +329,8 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
               </button>
             );
           })}
+          <div className="shape-wheels" aria-hidden="true"><i/><i/></div>
         </div>
-
         <div className="shapes-tray" role="group" aria-label="Shapes to sort">
           {celebrating ? (
             <button className="shapes-next-btn" onClick={next} aria-label="Next shapes">
