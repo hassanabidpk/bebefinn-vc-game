@@ -7,7 +7,7 @@
  * keep re-coloring, start the same picture fresh, or pick another one.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   COLORING_CRAYONS,
   COLORING_OUTLINE,
@@ -31,6 +31,7 @@ const BLANK_FILL = "#FFFFFF";
 const NO_FILLS: ColoringFills = {};
 
 interface ColoringPictureProps {
+  magic: number;
   page: ColoringPage;
   fills: ColoringFills;
   /** Leave out for the picker cards, where the whole card is the button. */
@@ -39,7 +40,8 @@ interface ColoringPictureProps {
 }
 
 /** The picture itself: fillable regions back to front, face details on top. */
-function ColoringPicture({ page, fills, hint, onFill }: ColoringPictureProps) {
+function ColoringPicture({ magic, page, fills, hint, onFill }: ColoringPictureProps) {
+  const texture = useId();
   return (
     <svg
       className="coloring-art"
@@ -48,9 +50,15 @@ function ColoringPicture({ page, fills, hint, onFill }: ColoringPictureProps) {
       aria-label={onFill ? `Color the ${page.word}` : undefined}
       aria-hidden={onFill ? undefined : true}
     >
+      <defs>
+        <pattern id={texture} width="38" height="38" patternUnits="userSpaceOnUse">
+          {magic === 1 ? <path d="M18 1Q20 16 35 18Q20 20 18 35Q16 20 1 18Q16 16 18 1" fill="#fff" opacity=".75"/> :
+            <path d="M0 0L38 38M-19 19L19 57M19 -19L57 19" stroke="white" strokeWidth="6" opacity=".42"/>}
+        </pattern>
+      </defs>
       {page.regions.map((region) => (
+        <g key={region.id}>
         <path
-          key={region.id}
           className={hint === region.id ? "coloring-region color-guide" : "coloring-region"}
           d={region.d}
           // Fill goes through style (not the attribute) so the CSS fill
@@ -75,6 +83,8 @@ function ColoringPicture({ page, fills, hint, onFill }: ColoringPictureProps) {
               : undefined
           }
         />
+        {magic > 0 && fills[region.id] && <path d={region.d} fill={`url(#${texture})`} pointerEvents="none"/>}
+        </g>
       ))}
       {/* Pupils and smiles never take a tap — it falls through to the
           region underneath. */}
@@ -96,10 +106,21 @@ function ColoringPicture({ page, fills, hint, onFill }: ColoringPictureProps) {
 }
 
 interface ColoringScreenProps {
+  language: string;
   onHome: () => void;
 }
 
-export function ColoringScreen({ onHome }: ColoringScreenProps) {
+export function ColoringScreen({ language, onHome }: ColoringScreenProps) {
+  const [textures, setTextures] = useState<Record<string,number>>({});
+  useEffect(() => {
+    try {
+      const entries = COLORING_PAGES.map(p => {
+        const saved = localStorage.getItem("color-texture-" + p.id);
+        return [p.id, saved === "1" || saved === "2" ? Number(saved) : 0];
+      });
+      setTextures(Object.fromEntries(entries));
+    } catch { /* Memory only. */ }
+  }, []);
   const [page, setPage] = useState<ColoringPage | null>(null);
   const [fills, setFills] = useState<ColoringFills>(NO_FILLS);
   const [crayon, setCrayon] = useState<string>(COLORING_CRAYONS[0].hex);
@@ -111,6 +132,7 @@ export function ColoringScreen({ onHome }: ColoringScreenProps) {
 
   const { speak, stop } = useFriendlySpeech();
   const { playTap, playCelebrate } = useGameAudio();
+  const magic = page ? textures[page.id] ?? 0 : 0;
   const mainRegions = page ? getMainRegions(page) : [];
   const coloredCount = mainRegions.filter((region) => fills[region.id]).length;
 
@@ -198,6 +220,13 @@ export function ColoringScreen({ onHome }: ColoringScreenProps) {
           <span className="progress-letter">🖍️ Color</span>
           {page ? <span className="progress-count" aria-label={`${coloredCount} of ${mainRegions.length} parts colored`}>{coloredCount} / {mainRegions.length}</span> : null}
         </div>
+        {page && <button className="sea-button magic-paint" aria-label={language === "ko" ? "무늬 바꾸기" : "Change texture"}
+          onClick={() => {
+            playTap();
+            const next = (magic + 1) % 3;
+            setTextures(current => ({ ...current, [page.id]: next }));
+            try { localStorage.setItem("color-texture-" + page.id, String(next)); } catch { /* Memory only. */ }
+          }}>{["✨","🌈","🖌️"][magic]}</button>}
         {page ? <button className="sea-button text-3xl" onClick={undo} disabled={!history.length} aria-label="Undo last color">↶</button> : <div />}
         {page ? (
           <button className="sea-button text-3xl" onClick={backToPicker} aria-label="Back to pictures">
@@ -218,7 +247,7 @@ export function ColoringScreen({ onHome }: ColoringScreenProps) {
               onClick={() => pickPage(entry)}
               aria-label={`Color the ${entry.word}`}
             >
-              <ColoringPicture page={entry} fills={drawings[entry.id] ?? NO_FILLS} />
+              <ColoringPicture magic={textures[entry.id] ?? 0} page={entry} fills={drawings[entry.id] ?? NO_FILLS} />
               <span className="coloring-card-word">{entry.word}{isPageComplete(drawings[entry.id] ?? NO_FILLS, entry) ? " ⭐" : ""}</span>
             </button>
           ))}
@@ -226,7 +255,7 @@ export function ColoringScreen({ onHome }: ColoringScreenProps) {
       ) : (
         <div className="coloring-book">
           <section className={`coloring-stage ${done ? "done" : ""}`}>
-            <ColoringPicture page={page} fills={fills} onFill={fillRegion}
+            <ColoringPicture magic={magic} page={page} fills={fills} onFill={fillRegion}
               hint={idle ? mainRegions.find(region => !fills[region.id])?.id : undefined} />
             {done ? (
               <div className="coloring-done">

@@ -9,6 +9,7 @@ import { useSpeech } from "@/hooks/use-speech";
 import "./activities.css";
 import "./learning.css";
 import "./discovery.css";
+import "./creative.css";
 import { HomeScreen } from "@/components/game/home-screen";
 import { LessonScreen, type LetterCase } from "@/components/game/lesson-screen";
 import { ListenScreen } from "@/components/game/listen-screen";
@@ -114,7 +115,7 @@ export default function Home() {
       onMusic={toggleMusic}
     />
   );
-  if (route.screen === "color") return <ColoringScreen onHome={goHome} />;
+  if (route.screen === "color") return <ColoringScreen language={language} onHome={goHome} />;
   if (route.screen === "dance") return <DanceScreen onHome={goHome} />;
   if (route.screen === "echo") return <PearlEchoScreen language={language} onHome={goHome} playPearl={playPearl} />;
   if (route.screen === "match") return <MemoryMatchScreen language={language} onHome={goHome} />;
