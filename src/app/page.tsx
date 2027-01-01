@@ -49,6 +49,10 @@ const ReefBuilderScreen = dynamic(() => import("@/components/game/reef-builder-s
   loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
 });
 
+const OceanAdventure = dynamic(() => import("@/components/game/ocean-adventure").then(m => m.OceanAdventure), {
+  loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
+});
+
 const PearlEchoScreen = dynamic(() => import("@/components/game/pearl-echo-screen").then(m => m.PearlEchoScreen), {
   loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
 });
@@ -120,6 +124,7 @@ export default function Home() {
       onMusic={toggleMusic}
     />
   );
+  if (route.screen === "dive") return <OceanAdventure language={language} onHome={goHome} />;
   if (route.screen === "color") return <ColoringScreen language={language} onHome={goHome} />;
   if (route.screen === "dance") return <DanceScreen onHome={goHome} />;
   if (route.screen === "echo") return <PearlEchoScreen language={language} onHome={goHome} playPearl={playPearl} />;

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { countStickers, loadProgress } from "@/lib/progress-store";
-import { gamePages, getLibraryMessages, type Game } from "@/lib/game-library";
+import { allGames, gamePages, getLibraryMessages, type Game } from "@/lib/game-library";
 import { earnedDecorations, worldDiscoveries } from "@/lib/world-rewards";
 import { ReefStudio } from "./reef-studio";
 import { BubbleBackground } from "./ocean-stage";
@@ -45,7 +45,7 @@ export function HomeScreen({ page, language, music, onMode, onPage, onMusic }: H
 
   const turn = (delta: number) => onPage((page + delta + gamePages.length) % gamePages.length);
   const surprise = () => {
-    const games = gamePages.flat().filter(game => game !== "stickers");
+    const games = allGames.filter(game => game !== "stickers");
     onMode(games[Math.floor(Math.random() * games.length)]);
   };
 
@@ -120,6 +120,10 @@ export function HomeScreen({ page, language, music, onMode, onPage, onMusic }: H
       <nav className="lagoon-pages" aria-label={m.page}>
         <button className="sea-button" onClick={() => turn(-1)} aria-label={m.previous}>
           <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 7L12 20 25 33"/></svg>
+        </button>
+        <button className="dive-link" data-game="dive" onClick={() => onMode("dive")} aria-label={m.games.dive}>
+          <span aria-hidden="true"/>
+          {m.games.dive}
         </button>
         <div aria-live="polite">
           <span className="sr-only">{m.page} {page + 1} / {gamePages.length}</span>
