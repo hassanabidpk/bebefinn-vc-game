@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { alphabetData } from "@/lib/alphabet-data";
 import { useFriendlySpeech } from "@/hooks/use-friendly-speech";
+import { lessonAssets } from "@/lib/lesson-adventure";
 import { BubbleBackground } from "./ocean-stage";
 import { AnimalPhoto } from "./animal-photo";
 import type { LetterCase } from "./lesson-screen";
@@ -11,11 +12,12 @@ const LETTERS = alphabetData.filter((entry) => /^[A-Z]$/.test(entry.letter));
 const TOTAL = LETTERS.length;
 
 interface ListenScreenProps {
+  language: string;
   onHome: () => void;
   letterCase: LetterCase;
 }
 
-export function ListenScreen({ onHome, letterCase }: ListenScreenProps) {
+export function ListenScreen({ onHome, letterCase, language }: ListenScreenProps) {
   const [idx, setIdx] = useState(0);
   const [replay, setReplay] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -23,16 +25,24 @@ export function ListenScreen({ onHome, letterCase }: ListenScreenProps) {
   const speechFallbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { speak, stop, prefetch } = useFriendlySpeech();
   const item = LETTERS[idx];
+  const ko = language === "ko";
+  const picture = lessonAssets(item).picture;
+  const chapters = useRef<HTMLDialogElement>(null);
+  const [browsing, setBrowsing] = useState(false);
+  useEffect(() => {
+    const next = lessonAssets(LETTERS[(idx + 1) % TOTAL]).picture;
+    if (next) new Image().src = next;
+  }, [idx]);
   const display =
     letterCase === "lower"
       ? item.letter.toLowerCase()
       : letterCase === "both"
         ? `${item.letter}${item.letter.toLowerCase()}`
         : item.letter;
-  const overlay = `radial-gradient(circle at 50% 10%, ${item.color}55 0%, transparent 32%), linear-gradient(180deg, ${item.color}33 0%, #015b9440 48%, #00366e99 100%), url("/assets/images/reef.webp") center / 100% 100%`;
+  const overlay = `linear-gradient(#09395e19,#003b5b42), url("/match/${idx % 3 === 0 ? "jungle" : idx % 3 === 1 ? "meadow" : "ocean"}.webp") center / cover`;
 
   useEffect(() => {
-    if (!playing) return () => stop();
+    if (!playing || browsing) return () => stop();
     let finished = false;
     const next = () => {
       if (finished) return;
@@ -51,29 +61,37 @@ export function ListenScreen({ onHome, letterCase }: ListenScreenProps) {
       stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx, item, playing, prefetch, speak, stop, replay]);
+  }, [idx, item, browsing, playing, prefetch, speak, stop, replay]);
 
   const togglePlaying = () => {
     setPlaying(!playing);
   };
 
   return (
-    <div className="lesson" style={{ backgroundColor: `${item.color}22` }}>
+    <div className="lesson storybook" style={{ backgroundColor: `${item.color}22` }}>
       <div className="lesson-bg-overlay" style={{ background: overlay }} />
       <BubbleBackground />
 
       <header className="lesson-header">
         <button className="icon-btn" onClick={onHome} aria-label="Back home">←</button>
-        <div className="progress-pill">
+        <button className="progress-pill story-index" onClick={() => { setBrowsing(true); chapters.current?.showModal(); }}
+          aria-label={ko ? "글자 고르기" : "Choose a page"}>
           <div className="progress-pill-row">
-            <span className="progress-letter">🎵 Listen</span>
-            <span className="progress-count">{idx + 1}/{TOTAL}</span>
+            <span className="progress-letter">📖 {ko ? "듣기" : "Listen Along"}</span>
+            <span className="progress-count">{idx + 1}/{TOTAL} ▾</span>
           </div>
-        </div>
+        </button>
         <div />
         <div />
       </header>
 
+      <dialog className="story-pages" ref={chapters} onClose={() => setBrowsing(false)}>
+        <div>
+          <button aria-label={ko ? "닫기" : "Close"} onClick={() => chapters.current?.close()}>×</button>
+          {LETTERS.map((entry,i) => <button key={entry.letter} aria-current={idx === i}
+            onClick={() => { setIdx(i); chapters.current?.close(); }}>{entry.letter}</button>)}
+        </div>
+      </dialog>
       <div className="listen-stage">
         <button className="listen-card" key={idx} aria-label={`${display}, ${item.word}`}
           onClick={() => {
@@ -81,7 +99,8 @@ export function ListenScreen({ onHome, letterCase }: ListenScreenProps) {
             else speak(`${item.letter}. ${item.spokenWord ?? item.word}.`);
           }}>
           <span className="listen-letter">{display}</span>
-          <AnimalPhoto word={item.word} color={item.color} />
+          {picture ? <span className="story-picture" style={{ backgroundImage: `url("${picture}")` }}/> :
+            <AnimalPhoto word={item.word} color={item.color} />}
         </button>
         <div className="listen-word">{item.word}</div>
         <div className="alphabet-strip">

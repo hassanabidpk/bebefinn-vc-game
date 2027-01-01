@@ -7,6 +7,7 @@ import { gameMessages } from "@/lib/game-messages";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { useSpeech } from "@/hooks/use-speech";
 import "./activities.css";
+import "./learning.css";
 import { HomeScreen } from "@/components/game/home-screen";
 import { LessonScreen, type LetterCase } from "@/components/game/lesson-screen";
 import { ListenScreen } from "@/components/game/listen-screen";
@@ -140,12 +141,12 @@ export default function Home() {
   return (
     <main className="activities">
       {route.screen === "listen" ? (
-        <ListenScreen onHome={goHome} letterCase={letterCase} />
+        <ListenScreen language={language} onHome={goHome} letterCase={letterCase} />
       ) : null}
       {route.screen === "play" ? (
         <PlayScreen onHome={goHome} letterCase={letterCase} />
       ) : null}
-      {route.screen === "notepad" ? <NotepadScreen onHome={goHome} /> : null}
+      {route.screen === "notepad" ? <NotepadScreen language={language} onHome={goHome} /> : null}
       {route.screen === "spelling" ? <SpellingScreen onHome={goHome} /> : null}
       {route.screen === "rescue" ? <LetterRescueScreen onHome={goHome} /> : null}
       {route.screen === "stickers" ? <StickerBookScreen language={language} onMode={onMode} onHome={goHome} /> : null}
