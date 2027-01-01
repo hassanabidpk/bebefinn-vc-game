@@ -1,4 +1,4 @@
-import { gamePages, type Game } from "./game-library";
+import { allGames, type Game } from "./game-library";
 import { loadProgress } from "./progress-store";
 import { readLessonStars } from "./lesson-adventure";
 import { DASH_SAVE, parseDash } from "./dash-data";
@@ -15,7 +15,7 @@ export const treasures = [
 
 export function savedDiscoveries(raw: string | null): Game[] {
   const ids = new Set(raw?.split(","));
-  return gamePages.flat().filter(id => ids.has(id));
+  return allGames.filter(id => ids.has(id));
 }
 
 export function earnedDecorations(games: readonly Game[]) {

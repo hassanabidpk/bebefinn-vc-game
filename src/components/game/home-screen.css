@@ -265,3 +265,21 @@ button:focus-visible { outline: 4px solid #fff000; outline-offset: 5px; }
 @media (max-height: 550px) and (orientation: landscape) {
   .lagoon .logo-otter::before { background-size: 80% auto; }
 }
+
+.lagoon-pages { position: relative; }
+.lagoon-pages .dive-link {
+  display: flex; align-items: center; justify-content: center; min-height: 64px;
+  padding: 0 18px 0 4px; gap: 4px; font-size: clamp(19px,3.2vmin,32px); font-weight: 700;
+  color: #573207; background: linear-gradient(#fff48c,#ffb518);
+  border: 4px solid white; border-radius: 60px; box-shadow: 0 5px #d5720c,0 9px 12px #00347388;
+}
+.dive-link span { width: 76px; height: 56px; background: url(/world/sub.webp) center / 100% auto no-repeat; }
+.lagoon-pages > div { position: absolute; pointer-events: none; bottom: -19px; left: 50%; translate: -50% 0; padding: 4px 10px; gap: 6px; }
+.lagoon-pages > div i { width: 9px; height: 9px; }
+@media (max-width: 520px), (max-height: 460px) {
+  .lagoon .lagoon-pages { gap: 8px; }
+  .lagoon .dive-link { max-width: min(45vw,210px); padding-right: 9px; font-size: 17px; line-height: 1.05; }
+  .lagoon .dive-link span { width: 55px; flex-shrink: 0; }
+  .lagoon-pages > div { bottom: -10px; padding: 3px 8px; }
+  .lagoon-pages > div i { width: 7px; height: 7px; }
+}

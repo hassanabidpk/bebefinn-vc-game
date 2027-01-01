@@ -5,12 +5,13 @@ export const gamePages = [
   ["listen", "spelling", "notepad", "numbers", "echo", "stickers"],
 ] as const;
 
-export type Game = (typeof gamePages)[number][number];
+export const allGames = [...gamePages.flat(), "dive"] as const;
+export type Game = typeof allGames[number];
 
 export const libraryMessages = {
   en: {
     games: {
-      lesson: "ABC Adventure", dash: "Dino Dash", count: "Count & Feed",
+      dive: "Ocean Adventure", lesson: "ABC Adventure", dash: "Dino Dash", count: "Count & Feed",
       match: "Memory Match", dance: "Dance Party", color: "Coloring Book",
       rescue: "Letter Rescue", shapes: "Shape Sort", patterns: "Patterns",
       builder: "Reef Builder", draw: "Draw Along", play: "Animal Hunt",
@@ -29,7 +30,7 @@ export const libraryMessages = {
   },
   ko: {
     games: {
-      lesson: "ABC 모험", dash: "공룡 달리기", count: "먹이 주기",
+      dive: "바다 모험", lesson: "ABC 모험", dash: "공룡 달리기", count: "먹이 주기",
       match: "짝 맞추기", dance: "댄스 파티", color: "색칠놀이",
       rescue: "글자 구출", shapes: "모양 맞추기", patterns: "규칙 찾기",
       builder: "산호초 만들기", draw: "따라 그리기", play: "동물 찾기",
