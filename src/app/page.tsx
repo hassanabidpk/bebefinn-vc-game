@@ -8,6 +8,7 @@ import { useGameAudio } from "@/hooks/use-game-audio";
 import { useSpeech } from "@/hooks/use-speech";
 import "./activities.css";
 import "./learning.css";
+import "./discovery.css";
 import { HomeScreen } from "@/components/game/home-screen";
 import { LessonScreen, type LetterCase } from "@/components/game/lesson-screen";
 import { ListenScreen } from "@/components/game/listen-screen";
@@ -144,7 +145,7 @@ export default function Home() {
         <ListenScreen language={language} onHome={goHome} letterCase={letterCase} />
       ) : null}
       {route.screen === "play" ? (
-        <PlayScreen onHome={goHome} letterCase={letterCase} />
+        <PlayScreen language={language} onHome={goHome} letterCase={letterCase} />
       ) : null}
       {route.screen === "notepad" ? <NotepadScreen language={language} onHome={goHome} /> : null}
       {route.screen === "spelling" ? <SpellingScreen onHome={goHome} /> : null}
