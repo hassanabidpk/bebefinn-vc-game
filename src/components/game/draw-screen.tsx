@@ -8,6 +8,7 @@
  */
 
 import { getLibraryMessages } from "@/lib/game-library";
+import { GALLERY_KEY, keepSketch, readSketches } from "@/lib/art-studio";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DRAW_ANIMALS,
@@ -140,6 +141,12 @@ interface DrawScreenProps {
 }
 
 export function DrawScreen({ onHome, language }: DrawScreenProps) {
+  const [sketches, setSketches] = useState<string[]>([]);
+  const [focus, setFocus] = useState(0);
+  const gallery = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    try { setSketches(readSketches(localStorage.getItem(GALLERY_KEY))); } catch { /* Memory-only gallery. */ }
+  }, []);
   const labels = getLibraryMessages(language);
   const previousInk = useRef<HTMLCanvasElement | null>(null);
   const [canUndo, setCanUndo] = useState(false);
@@ -407,6 +414,10 @@ export function DrawScreen({ onHome, language }: DrawScreenProps) {
       setStepIndex((i) => i + 1);
       return;
     }
+    if (canvasRef.current) {
+      setSketches(keepSketch(canvasRef.current, sketches));
+      setFocus(0);
+    }
     setStars(measureStars(animal));
     setFinished(true);
   };
@@ -441,6 +452,15 @@ export function DrawScreen({ onHome, language }: DrawScreenProps) {
     <div className="draw-screen">
       <BubbleBackground />
 
+      <dialog ref={gallery} className="draw-gallery" aria-label={language === "ko" ? "내 그림" : "My drawings"}>
+        <button className="icon-btn" onClick={() => gallery.current?.close()} aria-label={labels.close}>×</button>
+        {sketches.length ? <>
+          <div className="framed-sketch" style={{ backgroundImage: `url(${sketches[focus]})` }}/>
+          <nav>{sketches.map((src,i) => <button key={i} style={{ backgroundImage: `url(${src})` }}
+            aria-label={(language === "ko" ? "그림 " : "Drawing ") + (i+1)} aria-pressed={focus===i}
+            onClick={() => setFocus(i)}/>)}</nav>
+        </> : <p>{language === "ko" ? "그림을 완성해 보세요!" : "Finish a drawing to hang it here!"}</p>}
+      </dialog>
       <header className="draw-header">
         <button
           className="icon-btn"
@@ -465,7 +485,8 @@ export function DrawScreen({ onHome, language }: DrawScreenProps) {
             ))}
           </div>
         ) : (
-          <span className="draw-header-spacer" aria-hidden="true" />
+          <button className="icon-btn gallery-open" onClick={() => gallery.current?.showModal()}
+            aria-label={language === "ko" ? "내 그림" : "My drawings"}>🖼️</button>
         )}
       </header>
 

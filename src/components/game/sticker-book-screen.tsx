@@ -1,4 +1,5 @@
 "use client";
+import { ReefStudio } from "./reef-studio";
 
 import { useEffect, useState } from "react";
 import { getReadableRescueColor } from "@/lib/letter-rescue-data";
@@ -27,6 +28,7 @@ interface StickerBookScreenProps {
 
 export function StickerBookScreen({ onHome, language, onMode }: StickerBookScreenProps) {
   const m = getLibraryMessages(language);
+  const [studio, setStudio] = useState(false);
   const dino = dashWords(language);
   // Load on the client only, after mount, so SSR and hydration agree.
   const [progress, setProgress] = useState<StickerProgress>(emptyProgress);
@@ -51,11 +53,14 @@ export function StickerBookScreen({ onHome, language, onMode }: StickerBookScree
   return (
     <div className="sticker-book">
       <BubbleBackground />
+      {studio && <ReefStudio language={language} onClose={() => setStudio(false)}/>}
       <header className="sticker-book-header">
         <button className="icon-btn" onClick={onHome} aria-label="Back home">←</button>
         <div className="progress-pill">
           <span className="progress-letter">⭐ {m.stickers}</span>
         </div>
+        <button className="studio-open" aria-label={language === "ko" ? "나의 바다" : "Decorate my world"}
+          onClick={() => setStudio(true)}>🏝️</button>
         <div className="score-pill">
           <span className="star">⭐</span>
           {total} / {possible}
