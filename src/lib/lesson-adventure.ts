@@ -29,7 +29,7 @@ export function lessonAssets(item: AlphabetEntry) {
   };
 }
 
-export function revealPhrase(item: AlphabetEntry) {
+export function revealPhrase(item: Pick<AlphabetEntry, "letter" | "word" | "spokenWord">) {
   const spoken = item.spokenWord ?? item.word;
   return Number(item.letter) ? `${item.letter} for ${spoken}!` : `${item.letter}! ${item.letter} for ${spoken}!`;
 }
