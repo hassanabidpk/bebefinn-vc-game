@@ -1,0 +1,84 @@
+/* Listen Along opens like a picture book. */
+.activities .storybook .listen-card {
+  background: linear-gradient(90deg,#fff8d8,#fffceb 45%,#dec69b 50%,#fff8e4 54%,#fffdf2);
+  padding: 2vmin 3vmin; border: 6px solid #fff9df; gap: 6vmin;
+  box-shadow: 0 0 0 6px #aa372c,0 11px #7d271d,0 18px 20px #25101760;
+  border-radius: 7% 8% 6% 8%; animation: turn-page .45s ease-out;
+}
+.storybook .story-index { min-height: 64px; cursor: pointer; }
+.storybook .story-picture { width: var(--photo); aspect-ratio: 1.18; border-radius: 13%; background: center/cover; }
+.activities .storybook .listen-letter {
+  color: #066994; font-size: calc(var(--photo)*.75); width: var(--photo); line-height: 1;
+  text-shadow: 0 .04em #8ad7e4;
+}
+@keyframes turn-page { from { transform: perspective(800px) rotateY(-26deg) scale(.9); opacity: .4; } }
+.letter-trace, .story-pages {
+  margin: auto; background: #fff7d6; border-radius: 30px; padding: 12px;
+  max-width: 96vw; max-height: 92dvh; box-shadow: 0 8px #d18127;
+}
+.letter-trace::backdrop,.story-pages::backdrop { background: #032045b5; backdrop-filter: blur(6px); }
+.story-pages > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(64px,1fr)); gap: 8px; width: min(740px,85vw); }
+.letter-trace button,.story-pages button {
+  min-width: 64px; height: 64px; font: 700 36px Fredoka; background: white; color: #083a65;
+  border-radius: 18px; box-shadow: 0 4px #ed9b31; cursor: pointer;
+}
+.story-pages button[aria-current=true],.letter-trace button:last-child { background: #ffe258; }
+.letter-trace > div {
+  display: grid; place-items: center; position: relative; width: min(80vw,64dvh); aspect-ratio: 1;
+  font-size: min(70vw,58dvh); line-height: 1; color: #c5e4ed; font-weight: 700;
+  background: repeating-linear-gradient(white 0 24.3%,#e7f4fc 24.4% 25%); border-radius: 24px;
+}
+.letter-trace canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.letter-trace nav { display: flex; justify-content: space-evenly; gap: 8px; padding-top: 10px; }
+.activities .rainbow-pad { background: url(/match/meadow.webp) center/cover; }
+.rainbow-pad .notepad-keyboard { background: #fff9eacf; border-radius: 28px; }
+.rainbow-pad .notepad-char { animation: stamp-in .32s ease-out; }
+@keyframes stamp-in { from { transform: scale(.66) rotate(-12deg); } }
+@media (orientation: portrait) {
+  .activities .storybook .listen-card { gap: 1vmin; background: #fffcdf; --photo: min(58vw,26dvh); }
+  .activities .storybook .listen-letter { font-size: 14dvh; }
+  .activities .storybook .listen-stage { gap: 2.2dvh; }
+}
+@media (max-height: 480px) {
+  .activities .storybook .listen-card { --photo: 29dvh; }
+  .activities .storybook .alphabet-strip { display: none; }
+  .activities .storybook .listen-word { font-size: 6dvh; }
+  .activities .storybook .listen-stage { gap: 1.4dvh; }
+}
+@media (max-width: 450px) {
+  .rainbow-pad .progress-letter { display: none; }
+  .activities .rainbow-pad .progress-pill { padding: 5px 1px; }
+  .activities .rainbow-pad .progress-count { font-size: 14px; }
+}
+/* A magnetic tile travels from the tray to its matching socket. */
+
+.activities .spelling-screen .spelling-tile:not(.wrong,.hint) {
+  color: #123552; background: linear-gradient(#fffefa,var(--tile,#84ddff)); border: 4px solid white;
+  box-shadow: 0 6px #0b7295,0 10px 8px #192f4370;
+}
+.spelling-tile:nth-child(3n+2) { --tile: #ff9fbb; }
+.spelling-tile:nth-child(3n) { --tile: #ffd048; }
+.activities .spelling-screen .spelling-slot { background: #08324dcc; border: 3px dashed white; }
+.activities .spelling-screen .spelling-slot.next { background: #fff8d6; border-color: #f8b31b; }
+.activities .spelling-screen .spelling-slot.filled { background: white; border: 4px solid #ffde4a; box-shadow: 0 5px #f5ac25; }
+.activities .spelling-screen .spelling-slot.space { background: transparent; border: none; }
+/* Let the animated reef show through the bubbles. */
+.activities .rescue-options .rescue-letter-button:not(.hint,.correct) {
+  position: relative; border: 3px solid #ffffffec;
+  background: radial-gradient(ellipse at 30% 14%,#fff 0 5%,transparent 9%),radial-gradient(circle at 47% 45%,#ffffffde 34%,#a7efffb8 64%,#83b8ff51);
+  box-shadow: inset -5px -11px 12px #2196f887,inset 4px 10px 14px #fff,0 8px 12px #13247c47;
+}
+.rescue-swimmers {
+  display: flex; justify-content: center; position: absolute; z-index: 2;
+  bottom: calc(3vmin + 75px); inset-inline: 0; pointer-events: none;
+}
+.rescue-swimmers span, .rescued-toy { display: grid; place-items: center; font-size: min(11vw,8vh); }
+.rescue-swimmers i, .rescued-toy i { width: 100%; height: 100%; background: center/contain no-repeat; }
+.rescued-toy { width: 85%; aspect-ratio: 1; animation: stamp-in .36s; }
+.rescue-swimmers span { width: min(14vw,10vh); aspect-ratio: 1; animation: freed-friend 2s ease-in-out infinite alternate; }
+.rescue-swimmers span:nth-child(even) { animation-delay: -1.5s; }
+@keyframes freed-friend { to { translate: 0 -12%; rotate: -8deg; } }
+@media (max-height: 530px) { .rescue-swimmers { justify-content: start; bottom: 0; left: 4px; width: 17vw; flex-wrap: wrap; } .rescue-swimmers span { width: 5vw; } }
+@media (prefers-reduced-motion: reduce) {
+  .storybook .listen-card,.rescue-swimmers span,.rescued-toy,.rainbow-pad .notepad-char { animation: none !important; }
+}

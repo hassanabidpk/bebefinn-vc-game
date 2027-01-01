@@ -168,11 +168,19 @@ export function SpellingScreen({ onHome }: SpellingScreenProps) {
   );
 
   const onTile = useCallback(
-    (tile: BankTile) => {
+    (tile: BankTile, button?: HTMLButtonElement) => {
       if (celebrating || placed.includes(tile.id)) return;
       const slot = placed.length;
       const want = round.letters[slot];
       if (tile.letter === want) {
+        const target = button?.closest(".spelling-body")?.querySelector(".spelling-slot.next");
+        if (target && button && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const from = button.getBoundingClientRect(), to = target.getBoundingClientRect();
+          const dx = from.left - to.left + (from.width - to.width) / 2;
+          const dy = from.top - to.top + (from.height - to.height) / 2;
+          target.animate([{ transform: `translate(${dx}px,${dy}px) rotate(-12deg)` },
+            { transform: "scale(1.14)", offset: .78 }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" });
+        }
         setHintId(null);
         const nextPlaced = [...placed, tile.id];
         setPlaced(nextPlaced);
@@ -212,7 +220,7 @@ export function SpellingScreen({ onHome }: SpellingScreenProps) {
   }, [round.bank, placed, onTile]);
 
   const color = round.word.color;
-  const overlay = `radial-gradient(circle at 50% 10%, ${color}55 0%, transparent 32%), linear-gradient(180deg, ${color}33 0%, #0495d940 48%, #00558099 100%), var(--reef) center / 100% 100%`;
+  const overlay = "url(/match/jungle.webp) center/cover";
 
   return (
     <div
@@ -278,7 +286,7 @@ export function SpellingScreen({ onHome }: SpellingScreenProps) {
                 className={`play-tile spelling-tile ${used ? "used" : ""} ${
                   wrongId === tile.id ? "wrong" : ""
                 } ${hintId === tile.id ? "hint" : ""}`}
-                onClick={() => onTile(tile)}
+                onClick={event => onTile(tile, event.currentTarget)}
                 disabled={used}
                 aria-label={tile.letter}
               >
