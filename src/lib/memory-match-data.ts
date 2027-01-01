@@ -64,7 +64,7 @@ export type MemoryMatchThemeId = "ocean" | "jungle" | "meadow";
 
 export interface MemoryMatchTheme {
   id: MemoryMatchThemeId;
-  /** Emoji on the card backs. */
+  /** Embroidered patch on the card backs. */
   back: string;
   /** Animals dealt first on this theme's boards; others fill bigger boards. */
   words: readonly string[];
@@ -72,13 +72,13 @@ export interface MemoryMatchTheme {
 
 /** Boards take turns: ocean, jungle, meadow, then ocean again. */
 export const MEMORY_MATCH_THEMES: readonly MemoryMatchTheme[] = [
-  { id: "ocean", back: "🐚", words: ["Fish", "Jellyfish", "Octopus", "Shark", "Whale"] },
+  { id: "ocean", back: "shell", words: ["Fish", "Jellyfish", "Octopus", "Shark", "Whale"] },
   {
     id: "jungle",
-    back: "🌴",
+    back: "leaf",
     words: ["Elephant", "Gorilla", "Hippo", "Kangaroo", "Lion", "Panda", "Quokka", "Tiger", "Zebra"],
   },
-  { id: "meadow", back: "🌼", words: ["Alpaca", "Bear", "Cat", "Dog", "Unicorn", "Vulture", "Yak"] },
+  { id: "meadow", back: "flower", words: ["Alpaca", "Bear", "Cat", "Dog", "Unicorn", "Vulture", "Yak"] },
 ];
 
 export function themeForRound(round: number) {
@@ -125,21 +125,30 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
 export function buildDeck(
   pairCount: number,
   random: () => number = Math.random,
-  theme?: MemoryMatchTheme
+  theme?: MemoryMatchTheme,
+  collected: readonly string[] = []
 ): MemoryCard[] {
   const inTheme = (animal: MemoryMatchAnimal) => Boolean(theme?.words.includes(animal.word));
-  const animals = [
+  const pool = [
     ...shuffled(MEMORY_MATCH_ANIMALS.filter(inTheme), random),
     ...shuffled(MEMORY_MATCH_ANIMALS.filter((animal) => !inTheme(animal)), random),
-  ].slice(0, pairCount);
+  ];
+  const animals = pool.slice(0, pairCount);
+  // Even a small board can yield a new toy late in the collection.
+  if (animals.length && animals.every(a => collected.includes(a.word))) {
+    const fresh = pool.find(a => !collected.includes(a.word));
+    if (fresh) animals[animals.length - 1] = fresh;
+  }
   const cards = animals.flatMap((animal) => [animal, animal]).map((animal, id) => ({ ...animal, id }));
   return shuffled(cards, random);
 }
 
-export function createMemoryBoard(round: number, random: () => number = Math.random): MemoryMatchBoard {
+export function createMemoryBoard(
+  round: number, random: () => number = Math.random, collected: readonly string[] = []
+): MemoryMatchBoard {
   return {
     round,
-    cards: buildDeck(pairCountForRound(round), random, themeForRound(round)),
+    cards: buildDeck(pairCountForRound(round), random, themeForRound(round), collected),
     faceUp: [],
     matched: [],
   };

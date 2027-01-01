@@ -13,10 +13,13 @@ import { ListenScreen } from "@/components/game/listen-screen";
 import { PlayScreen } from "@/components/game/play-screen";
 import { NotepadScreen } from "@/components/game/notepad-screen";
 import { SpellingScreen } from "@/components/game/spelling-screen";
-import { MemoryMatchScreen } from "@/components/game/memory-match-screen";
 import { ColoringScreen } from "@/components/game/coloring-screen";
 import { StickerBookScreen } from "@/components/game/sticker-book-screen";
 import { ShapeSortScreen } from "@/components/game/shape-sort-screen";
+
+const MemoryMatchScreen = dynamic(() => import("@/components/game/memory-match-screen").then(m => m.MemoryMatchScreen), {
+  loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
+});
 
 const CountFeedScreen = dynamic(() => import("@/components/game/count-feed-screen").then(m => m.CountFeedScreen), {
   loading: () => <div className="thinking-loading" role="status">{gameMessages.loading}</div>,
@@ -112,7 +115,7 @@ export default function Home() {
   if (route.screen === "color") return <ColoringScreen onHome={goHome} />;
   if (route.screen === "dance") return <DanceScreen onHome={goHome} />;
   if (route.screen === "echo") return <PearlEchoScreen language={language} onHome={goHome} playPearl={playPearl} />;
-  if (route.screen === "match") return <MemoryMatchScreen onHome={goHome} />;
+  if (route.screen === "match") return <MemoryMatchScreen language={language} onHome={goHome} />;
   if (route.screen === "count") return <CountFeedScreen language={language} onHome={goHome} />;
   if (route.screen === "patterns") return <PatternsScreen onHome={goHome} />;
   if (route.screen === "builder") return <ReefBuilderScreen language={language} onHome={goHome} />;
