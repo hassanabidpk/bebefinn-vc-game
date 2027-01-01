@@ -123,7 +123,11 @@ export function HomeScreen({ page, language, music, onMode, onPage, onMusic }: H
         </button>
         <button className="dive-link" data-game="dive" onClick={() => onMode("dive")} aria-label={m.games.dive}>
           <span aria-hidden="true"/>
-          {m.games.dive}
+          <b>{m.games.dive}</b>
+        </button>
+        <button className="jigsaw-link" data-game="puzzle" onClick={() => onMode("puzzle")} aria-label={m.games.puzzle}>
+          <span aria-hidden="true">🧩</span>
+          <b>{m.games.puzzle}</b>
         </button>
         <div aria-live="polite">
           <span className="sr-only">{m.page} {page + 1} / {gamePages.length}</span>

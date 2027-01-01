@@ -1,0 +1,153 @@
+.jig {
+  --ink: #10345c; --scene: url(/learn/lagoon-wide.webp);
+  position: fixed; inset: 0; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; gap: 2.6vmin;
+  padding: max(14px,env(safe-area-inset-top)) 3vw max(18px,env(safe-area-inset-bottom));
+  color: var(--ink); font: 700 clamp(22px,4vmin,46px)/1 Fredoka,sans-serif;
+  background: #1281ad;
+}
+.jig::before {
+  content: ""; position: absolute; inset: -5px; z-index: -1;
+  background: linear-gradient(#1467a314,#00285640),var(--scene) center / cover;
+  filter: saturate(1.16);
+}
+.jig[data-scene=jungle] { --scene: url(/match/jungle.webp); }
+.jig[data-scene=meadow] { --scene: url(/match/meadow.webp); }
+.jig[data-scene=ice] { --scene: url(/dash/frost.webp); }
+.jig button { cursor: pointer; touch-action: manipulation; }
+.jig button:disabled { cursor: default; }
+.jig button:focus-visible { outline: 5px solid #ffec12; outline-offset: 3px; z-index: 3; }
+.jig header {
+  position: relative; width: 100%; max-width: 1380px; display: flex; align-items: center;
+  justify-content: space-between; gap: 6px; flex-shrink: 0;
+}
+.jig-tool, .jig-title, .jig-next, .jig-sizes button {
+  min-width: 64px; min-height: 64px; height: clamp(64px,9vmin,92px); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; gap: .35em;
+  border-radius: 99px; border: 4px solid white; color: var(--ink);
+  background: linear-gradient(white,#c8f2ff); box-shadow: 0 5px #51b7e4,0 10px 14px #00335e59;
+  transition: scale .15s;
+}
+.jig-tool { aspect-ratio: 1; font-size: clamp(33px,5vmin,50px); }
+.jig-title { padding-inline: .65em; background: linear-gradient(#196bb0,#083776); color: white; }
+.jig-title small { color: #ffe466; }
+.jig-tool:active, .jig-title:active, .jig-next:active, .jig-sizes button:active { scale: .93; }
+.jig-room {
+  --board: min(59cqw, 118cqh); --tray: min(33cqw, 76cqh);
+  width: 100%; flex: 1; min-height: 0; display: flex; align-items: center;
+  gap: 5vmin; justify-content: center; container-type: size;
+}
+.jig-frame {
+  width: var(--board); flex-shrink: 0; padding: clamp(9px,2vmin,24px);
+  background: repeating-linear-gradient(177deg,#df832420 0 2px, transparent 3px 9px),linear-gradient(#fff3b4,#ffa447);
+  border-radius: 6% / 8%; box-shadow: inset 0 4px white, 0 7px #af591d, 0 11px 0 #703508,0 20px 20px #14354e66;
+}
+.jig-board {
+  position: relative; width: 100%; aspect-ratio: 4/3;
+  display: grid; grid-template-columns: repeat(var(--cols),1fr); grid-template-rows: repeat(var(--rows),1fr);
+  border-radius: 3% / 4%; background: #efb969; overflow: hidden;
+  box-shadow: 0 0 0 4px #9a4e17,0 5px 0 4px #ffdd99;
+}
+.jig-hole { position: relative; min-width: 0; min-height: 0; }
+.jig-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.jig-edge { stroke-width: 3px; stroke: #76461c; }
+.jig-hole:disabled { z-index: 1; }
+.jig-hole:disabled .jig-edge { stroke-width: 2px; stroke: white; }
+.jig-hole[data-lit=true] { z-index: 2; }
+.jig-hole[data-lit=true] .jig-edge { stroke-width: 6px; stroke: #fff335; filter: drop-shadow(0 0 3px #ef7703); }
+.jig-hole:focus-visible { outline-offset: -6px !important; }
+.jig-tray {
+  width: var(--tray); flex-shrink: 0; aspect-ratio: 1.06;
+  display: grid; grid-template-columns: repeat(2,1fr); grid-template-rows: repeat(2,1fr);
+  align-items: center; justify-items: center; border: 3px solid #fff9;
+  border-radius: 10%; background: linear-gradient(155deg,#047eb9e6,#003477e3);
+  box-shadow: inset 0 5px 0 #001c4c66,0 6px #00265475;
+}
+.jig-tray[data-count="2"] { grid-template-rows: 1fr; }
+.jig-tray button {
+  position: relative; width: 71%; height: 69%; min-width: 64px; min-height: 64px; border-radius: 12%; container-type: size;
+  cursor: grab; touch-action: none; transition: transform .21s ease-out;
+}
+.jig-tray button .jig-art {
+  --ratio: calc((4 * var(--rows)) / (3 * var(--cols)));
+  inset: 50% auto auto 50%; translate: -50% -50%;
+  width: min(100cqw, 100cqh * var(--ratio)); height: min(100cqh, 100cqw / var(--ratio));
+  filter: drop-shadow(0 4px #bf6722) drop-shadow(0 6px 4px #001b49aa);
+}
+.jig-tray .jig-edge { stroke: #fff; stroke-width: clamp(3px,.54vmin,6px); }
+.jig-tray button[data-drag=true] { z-index: 10; cursor: grabbing; transition: none; }
+.jig-tray button:is([aria-pressed=true],[data-lit=true]) .jig-art { filter: drop-shadow(0 0 6px #ffcf11); }
+.jig-tray button:is([aria-pressed=true],[data-lit=true]) .jig-edge { stroke: #fff348; stroke-width: 6px; }
+.jig-check { font-size: min(8cqw,11cqh); color: #92f5fb; }
+.jig-picture { position: absolute; inset: 0; z-index: 4; background: center/100% 100%; }
+.jig-picture .postcard-preview { border-radius: 0; }
+.jig-picture .film-replay { top: 50%; left: 50%; translate: -50% -50%; transform: none; }
+.jig-finish { width: var(--tray); text-align: center; display: grid; gap: 4vmin; }
+.jig-finish h1,.jig-gallery h2 {
+  font-size: clamp(30px,5.5vmin,70px); color: #fff991; font-weight: 700; line-height: 1.1;
+  -webkit-text-stroke: .13em var(--ink); paint-order: stroke fill; filter: drop-shadow(0 .07em var(--ink));
+}
+.jig-finish div,.jig-sizes { display: flex; gap: 2vmin; justify-content: center; }
+.jig-next, .jig-sizes button[aria-pressed=true] {
+  background: linear-gradient(#fff895,#ffb718); color: #5a2a08; box-shadow: 0 5px #cd6222,0 10px 12px #0f287466;
+}
+.jig-next { padding-inline: .7em; }
+.jig footer {
+  display: flex; gap: .17em; padding: .09em .56em .19em; background: #082e5fe6;
+  color: #4b749d; border-radius: 90px; border: 3px solid #fff; font: 900 clamp(20px,5vmin,53px)/1 system-ui;
+  -webkit-text-stroke: .04em #b0eaff; box-shadow: 0 5px #0d326477;
+}
+.jig footer span[data-earned=true] { color: #ffdb11; -webkit-text-stroke-color: #fff383; filter: drop-shadow(0 3px #f58617); }
+.jig-gallery {
+  margin: auto; padding: 0 2vmin 3vmin; max-width: 96vw; max-height: 94dvh;
+  width: min(94vw,950px); border-radius: 28px; background: #073866; color: white;
+  border: 4px solid white; overscroll-behavior: contain;
+}
+.jig-gallery::backdrop { background: #05203eae; backdrop-filter: blur(5px); }
+.jig-gallery header { position: sticky; top: 0; padding: 10px 0; z-index: 4; background: #073866; }
+.jig-gallery h2 { font-size: clamp(25px,4vmin,52px); }
+.jig-sizes { margin: 1vmin 0 3vmin; gap: clamp(4px,1vmin,14px); }
+.jig-sizes button { aspect-ratio: 1; }
+.jig-gallery section { display: grid; gap: 2vmin; grid-template-columns: repeat(4,1fr); }
+.jig-gallery section button {
+  position: relative; border-radius: 16%; border: 4px solid white; background: center/cover;
+  aspect-ratio: 4/3; box-shadow: 0 4px #4daeda;
+}
+.jig-gallery section img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 14%; }
+.jig-gallery section span {
+  position: absolute; right: 2%; bottom: 1%; color: #ffdc24; font: 800 6vmin/1 system-ui;
+  -webkit-text-stroke: .05em white; filter: drop-shadow(0 3px #eb8327);
+}
+@media (orientation: portrait) {
+  .jig { --scene: url(/learn/lagoon-tall.webp); }
+  .jig[data-scene=jungle] { --scene: url(/match/jungle-tall.webp); }
+  .jig[data-scene=meadow] { --scene: url(/match/meadow-tall.webp); }
+  .jig-room { flex-direction: column; gap: 5vmin; }
+  .jig-frame { width: min(97cqw,69cqh); }
+  .jig-tray { width: min(87cqw,58cqh); aspect-ratio: 1.16; }
+  .jig-finish { width: 96%; }
+  .jig-room[data-done=true] .jig-frame { width: min(97cqw,85cqh); }
+  .jig-gallery section { grid-template-columns: repeat(2,1fr); }
+}
+@media (max-width: 500px) {
+  .jig-title { font-size: 5.1vw; padding-inline: 3vw; }
+  .jig footer { font-size: 5.8vw; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .jig { padding: 6px 2vw 12px; gap: 10px; }
+  .jig footer { display: none; }
+  .jig-frame { width: min(56cqw,126cqh); }
+  .jig-tray { width: min(36cqw,90cqh); }
+  .jig-finish { width: 36cqw; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .jig-hole:disabled .jig-art { animation: jig-fit .4s ease-out; }
+  .jig footer [data-earned=true] { animation: jig-fit .38s ease-out; }
+  .jig-tray [data-lit=true]:not([data-drag]) .jig-art { animation: jig-ask .78s ease-in-out infinite alternate; }
+  @keyframes jig-fit { 45% { transform: scale(1.08); } }
+  @keyframes jig-ask { to { translate: -50% -55%; rotate: -3deg; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jig * { transition: none !important; animation: none !important; }
+  .jig .confetti { display: none; }
+}
