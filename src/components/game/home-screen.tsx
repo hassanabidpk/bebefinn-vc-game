@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { countStickers, loadProgress } from "@/lib/progress-store";
 import { gamePages, getLibraryMessages, type Game } from "@/lib/game-library";
+import { earnedDecorations, worldDiscoveries } from "@/lib/world-rewards";
+import { ReefStudio } from "./reef-studio";
 import { BubbleBackground } from "./ocean-stage";
 import "./home-screen.css";
 
@@ -16,16 +18,28 @@ interface HomeScreenProps {
 }
 
 export function HomeScreen({ page, language, music, onMode, onPage, onMusic }: HomeScreenProps) {
+  const [studio, setStudio] = useState(false);
+  const [played, setPlayed] = useState<Game[]>([]);
+  const rewards = earnedDecorations(played);
+  const newest = rewards.at(-1);
   const [stickers, setStickers] = useState(0);
   const swipe = useRef<number | null>(null);
   const m = getLibraryMessages(language);
-  useEffect(() => setStickers(countStickers(loadProgress())), []);
-
-  // These lightweight atlases are shared by the first games and Pearl Echo.
   useEffect(() => {
-    for (const name of ["friends", "dance"]) {
+    setPlayed(worldDiscoveries());
+    setStickers(countStickers(loadProgress()));
+  }, []);
+
+  // Warm the other menu pages without competing with the visible covers.
+  useEffect(() => {
+    const portrait = window.matchMedia("(orientation: portrait)").matches;
+    const pages = ["/assets/images/games-2.webp", "/assets/images/games-3.webp",
+      portrait ? "/match/ocean-tall.webp" : "/match/ocean.webp",
+      portrait ? "/learn/lagoon-tall.webp" : "/learn/lagoon-wide.webp"];
+    for (const src of pages) {
       const image = new Image();
-      image.src = "/assets/images/" + name + ".webp";
+      image.fetchPriority = "low";
+      image.src = src;
     }
   }, []);
 
@@ -36,16 +50,21 @@ export function HomeScreen({ page, language, music, onMode, onPage, onMusic }: H
   };
 
   return (
-    <main className="lagoon" lang={language}
-      onTouchStart={event => { swipe.current = event.touches[0].clientX; }}
+    <main className="lagoon" lang={language} data-island={page}
+      onTouchStart={event => { if (studio) return; swipe.current = event.touches[0].clientX; }}
       onTouchEnd={event => {
-        if (swipe.current === null) return;
+        if (studio || swipe.current === null) return;
         const dx = event.changedTouches[0].clientX - swipe.current;
         swipe.current = null;
         if (Math.abs(dx) > 55) turn(dx < 0 ? 1 : -1);
       }}
     >
       <BubbleBackground />
+      {studio && <ReefStudio language={language} onClose={() => setStudio(false)}/>}
+      <div className="lagoon-life" aria-hidden="true">
+        <i style={{ backgroundImage: `url(${newest?.art ?? "/learn/sea/turtle.webp"})` }}/>
+        <i/>
+      </div>
       <div className="lagoon-tools">
         <button className="sea-button sticker-link" onClick={() => onMode("stickers")} aria-label={m.games.stickers}>
           <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -71,7 +90,10 @@ export function HomeScreen({ page, language, music, onMode, onPage, onMusic }: H
       </div>
 
       <h1 className="buddy-logo" lang="en">
-        <span aria-hidden="true" className="logo-otter" />
+        <button className="logo-otter" data-cheer={played.length > 0}
+          aria-label={language === "ko" ? "나의 바다" : "Open my world"} onClick={() => setStudio(true)}>
+          {newest && <i style={{ backgroundImage: `url(${newest.art})` }}/>}
+        </button>
         <span>Ocean</span> <span>Buddy</span>
         <svg aria-hidden="true" viewBox="0 0 64 80" fill="#ffef54" stroke="#fff" strokeWidth="3" strokeLinejoin="round">
           <path d="M22 3Q24 26 41 27Q25 29 22 52Q19 30 3 27Q19 25 22 3Z"/>
@@ -87,7 +109,9 @@ export function HomeScreen({ page, language, music, onMode, onPage, onMusic }: H
                 backgroundImage: "url(/assets/images/games-" + (page + 1) + ".webp)",
                 backgroundPosition: (i % 2 ? "100%" : "0%") + " " + Math.floor(i / 2) * 50 + "%",
               }} />
+              {["match", "dash", "patterns"].includes(game) && <i className="cover-toys"><b/><b/></i>}
             </span>
+            {played.includes(game) && <span className="cover-medal" aria-label={language === "ko" ? "별 획득" : "Star earned"}>★</span>}
             <span className="cover-name">{m.games[game]}</span>
           </button>
         ))}

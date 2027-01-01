@@ -1,5 +1,7 @@
 "use client";
 
+import { markDiscovery } from "@/lib/world-rewards";
+
 /**
  * Shape Sort — a sandy sorter board with one hole per shape, and the loose
  * shapes in a tray below. Drag a shape into its hole, or tap a shape and then
@@ -86,6 +88,7 @@ interface ShapeSortScreenProps {
 }
 
 export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
+  const retries = useRef(0);
   const [round, setRound] = useState(() => ({ number: 1, ...buildShapeRound(1) }));
   const [placed, setPlaced] = useState<ShapeId[]>([]);
   const [selectedHole, setSelectedHole] = useState<ShapeId | null>(null);
@@ -129,7 +132,12 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
     if (wrongTimer.current) clearTimeout(wrongTimer.current);
     dragRef.current = null;
     suppressClickRef.current = null;
-    setRound((current) => ({ number: current.number + 1, ...buildShapeRound(current.number + 1) }));
+    const change = retries.current >= 2 ? -1 : retries.current === 1 ? 0 : 1;
+    retries.current = 0;
+    setRound(current => {
+      const level = Math.max(1, Math.min(3, current.holes.length - 2 + change));
+      return { number: current.number + 1, ...buildShapeRound(level) };
+    });
     setPlaced([]);
     setSelectedId(null);
     setSelectedHole(null);
@@ -138,6 +146,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
   }, []);
 
   const celebrate = (lastShape: ShapeDef) => {
+    markDiscovery("shapes");
     const token = roundToken.current;
     setCelebrating(true);
     playCelebrate();
@@ -173,6 +182,7 @@ export function ShapeSortScreen({ onHome }: ShapeSortScreenProps) {
   };
 
   const tryAgain = (holeId: ShapeId) => {
+    retries.current += 1;
     setWrongHoleId(holeId);
     playBoing();
     if (wrongTimer.current) clearTimeout(wrongTimer.current);

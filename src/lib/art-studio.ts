@@ -1,3 +1,4 @@
+import { treasures, worldDiscoveries, earnedDecorations } from "./world-rewards";
 import { DASH_RIDERS } from "./dash-data";
 import { NUMBER_FRIENDS } from "./lesson-adventure";
 import { MEMORY_MATCH_ANIMALS } from "./memory-match-data";
@@ -9,7 +10,7 @@ export const GALLERY_KEY = "ocean-buddy-sketches-v1";
 export interface Cutout { art: string; x: number; y: number }
 export const seaToys = NUMBER_FRIENDS.map(id => "/learn/sea/" + id + ".webp");
 const allowed = new Set([
-  ...seaToys, ...DASH_RIDERS.map(id => "/dash/baby-" + id + ".webp"),
+  ...seaToys, ...treasures.map(t => t.art), ...DASH_RIDERS.map(id => "/dash/baby-" + id + ".webp"),
   ...MEMORY_MATCH_ANIMALS.map(a => "/match/" + a.word.toLowerCase() + ".webp"),
 ]);
 
@@ -21,7 +22,8 @@ export function studioToys() {
     const raw = localStorage.getItem(MEMORY_SAVE);
     if (raw) collected = restoreMemoryRun(raw).toys;
   } catch { /* Start with the sea friends. */ }
-  return [...drivers.map(id => "/dash/baby-" + id + ".webp"),
+  const rewards = earnedDecorations(worldDiscoveries()).map(t => t.art).reverse();
+  return [...rewards, ...drivers.map(id => "/dash/baby-" + id + ".webp"),
     ...collected.map(word => "/match/" + word.toLowerCase() + ".webp"), ...seaToys];
 }
 

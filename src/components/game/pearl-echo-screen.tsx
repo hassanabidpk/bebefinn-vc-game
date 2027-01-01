@@ -1,5 +1,7 @@
 "use client";
 
+import { markDiscovery } from "@/lib/world-rewards";
+
 import { useEffect, useState } from "react";
 import { useGameAudio } from "@/hooks/use-game-audio";
 import { pearlFrequencies, pearlPattern } from "@/lib/pearl-echo";
@@ -22,6 +24,7 @@ export function PearlEchoScreen({ language, onHome, playPearl }: PearlEchoProps)
   const [free, setFree] = useState(false);
   const [tune, setTune] = useState<number[]>([]);
   const [listening, setListening] = useState(false);
+  const [helped, setHelped] = useState(false);
   const [round, setRound] = useState(0);
   const [pattern, setPattern] = useState(() => pearlPattern(0));
   const [phase, setPhase] = useState<"watch" | "repeat" | "cheer">("watch");
@@ -56,8 +59,10 @@ export function PearlEchoScreen({ language, onHome, playPearl }: PearlEchoProps)
     }
     if (phase === "cheer") {
       const timer = setTimeout(() => {
-        setRound(round + 1);
-        setPattern(pearlPattern(round + 1));
+        const next = helped ? Math.max(0,round - 1) : Math.min(8,round + 1);
+        setHelped(false);
+        setRound(next);
+        setPattern(pearlPattern(next));
         setStep(0);
         setLit(null);
         setPhase("watch");
@@ -66,7 +71,7 @@ export function PearlEchoScreen({ language, onHome, playPearl }: PearlEchoProps)
     }
     const timer = setTimeout(() => setHint(true), 3100);
     return () => clearTimeout(timer);
-  }, [pattern, phase, playPearl, round, step, free, tune, listening]);
+  }, [pattern, phase, playPearl, round, step, free, tune, listening, helped]);
 
   function tap(note: number) {
     if (free) {
@@ -79,12 +84,14 @@ export function PearlEchoScreen({ language, onHome, playPearl }: PearlEchoProps)
     if (phase !== "repeat") return;
     playPearl(pearlFrequencies[note]);
     if (pattern[step] !== note) {
+      setHelped(true);
       setHint(true);
       return;
     }
     setHint(false);
     setStep(step + 1);
     if (step + 1 === pattern.length) {
+      markDiscovery("echo");
       playCelebrate();
       setPhase("cheer");
     }

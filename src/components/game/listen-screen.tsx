@@ -1,5 +1,7 @@
 "use client";
 
+import { markDiscovery } from "@/lib/world-rewards";
+
 import { useEffect, useRef, useState } from "react";
 import { alphabetData } from "@/lib/alphabet-data";
 import { useFriendlySpeech } from "@/hooks/use-friendly-speech";
@@ -46,6 +48,7 @@ export function ListenScreen({ onHome, letterCase, language }: ListenScreenProps
     let finished = false;
     const next = () => {
       if (finished) return;
+      markDiscovery("listen");
       finished = true;
       if (speechFallbackTimer.current) clearTimeout(speechFallbackTimer.current);
       stepTimer.current = setTimeout(() => setIdx((i) => (i + 1) % TOTAL), 650);

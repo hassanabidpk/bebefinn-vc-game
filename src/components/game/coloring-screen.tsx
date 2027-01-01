@@ -1,5 +1,7 @@
 "use client";
 
+import { markDiscovery } from "@/lib/world-rewards";
+
 /**
  * Coloring Book — pick an ocean picture, tap a crayon, then tap any part of
  * the picture to fill it. Tap-only, no reading required, no wrong answers:
@@ -190,6 +192,7 @@ export function ColoringScreen({ language, onHome }: ColoringScreenProps) {
     // Celebrate the first time the last white part gets color; re-coloring
     // a finished picture just keeps coloring.
     if (!done && isPageComplete(next, page)) {
+      markDiscovery("color");
       setDone(true);
       playCelebrate();
       speak(getColoringPraisePhrase(page.word));
