@@ -30,11 +30,16 @@ export function HomeScreen({ page, language, music, onMode, onPage, onMusic }: H
     setStickers(countStickers(loadProgress()));
   }, []);
 
-  // These lightweight atlases are shared by the first games and Pearl Echo.
+  // Warm the other menu pages without competing with the visible covers.
   useEffect(() => {
-    for (const name of ["friends", "dance"]) {
+    const portrait = window.matchMedia("(orientation: portrait)").matches;
+    const pages = ["/assets/images/games-2.webp", "/assets/images/games-3.webp",
+      portrait ? "/match/ocean-tall.webp" : "/match/ocean.webp",
+      portrait ? "/learn/lagoon-tall.webp" : "/learn/lagoon-wide.webp"];
+    for (const src of pages) {
       const image = new Image();
-      image.src = "/assets/images/" + name + ".webp";
+      image.fetchPriority = "low";
+      image.src = src;
     }
   }, []);
 

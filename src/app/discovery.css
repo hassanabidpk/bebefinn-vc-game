@@ -1,4 +1,4 @@
-.activities .shapes-screen { background: url(/match/meadow.webp) center/cover; }
+.activities .shapes-screen { background: url(/match/meadow.webp) center/cover, linear-gradient(#fcb6c6,#fff5ab 65%,#92cc59); }
 .activities .shapes-board {
   position: relative; margin-bottom: 3vmin;
   background: repeating-linear-gradient(175deg,#a45c261c 0 3px,transparent 4px 10px),linear-gradient(#ffe3a4,#f1af58);
