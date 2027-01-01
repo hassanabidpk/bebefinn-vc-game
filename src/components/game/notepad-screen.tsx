@@ -1,5 +1,7 @@
 "use client";
 
+import { markDiscovery } from "@/lib/world-rewards";
+
 /**
  * Notepad — a free-typing playground for toddlers. Big paper, big keys.
  * Tap a letter or number; it lands on the page in its lesson colour and
@@ -134,6 +136,7 @@ export function NotepadScreen({ onHome, language }: NotepadScreenProps) {
 
   const append = (ch: string) => {
     if (!acceptTap()) return;
+    markDiscovery("notepad");
     const id = nextId.current++;
     setStrokes((s) => [...s, { id, ch }]);
     charsRef.current = [...charsRef.current, ch];

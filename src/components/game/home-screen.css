@@ -88,6 +88,10 @@ button:focus-visible { outline: 4px solid #fff000; outline-offset: 5px; }
   width: 1.54em;
   height: 1.45em;
   margin-right: -.2em;
+  position: relative;
+}
+.logo-otter::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
   background: url("/assets/images/buddy.webp") center top / 100% auto no-repeat;
   border-radius: 45%;
   rotate: -9deg;
@@ -204,5 +208,60 @@ button:focus-visible { outline: 4px solid #fff000; outline-offset: 5px; }
   .lagoon-tools { gap: 0; inset-inline: 3px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lagoon *, .bubble { animation: none !important; transition: none !important; }
+  .lagoon *, .lagoon .logo-otter::before, .bubble { animation: none !important; transition: none !important; }
+}
+
+/* The same three habitats are available in the child's sticker scene. */
+.lagoon[data-island="1"] { background-image: url(/match/ocean.webp); background-size: cover; }
+.lagoon[data-island="2"] { background-image: url(/learn/lagoon-wide.webp); background-size: cover; }
+.lagoon .lagoon-life { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.lagoon-life i {
+  position: absolute; top: 52%; left: .4vw; width: min(9vw,18vmin); aspect-ratio: 1;
+  background: center/contain no-repeat; filter: drop-shadow(0 6px 4px #013b7473);
+  animation: buddy-swim 5s ease-in-out infinite alternate;
+}
+.lagoon-life i:last-child { top: 26%; left: auto; right: .3vw; background-image: url(/learn/sea/jelly.webp); animation-delay: -4s; }
+@keyframes buddy-swim { to { translate: 0 44%; rotate: 8deg; } }
+.lagoon .logo-otter { position: relative; border: none; }
+@media (max-height: 550px), (max-width: 700px) {
+  .lagoon .logo-otter { min-width: 64px; min-height: 64px; margin-block: -6px; }
+}
+.logo-otter i {
+  position: absolute; width: 59%; aspect-ratio: 1; bottom: -5%; right: -6%; rotate: 10deg;
+  background: center/contain no-repeat;
+}
+.cover-medal {
+  position: absolute; left: 3%; top: 4%; font: 900 14cqw/1 system-ui;
+  color: #ffde16; -webkit-text-stroke: .06em #fff; filter: drop-shadow(0 .07em #b85f0c);
+}
+.cover-toys {
+  position: absolute; inset: 0; background: url(/match/ocean.webp) center 65% / cover;
+}
+.cover-toys b {
+  position: absolute; width: 53%; height: 105%; bottom: -5%; left: 0;
+  background: url(/match/fish.webp) center/contain no-repeat;
+  filter: drop-shadow(0 5px 3px #1e194565) saturate(1.15);
+}
+.cover-toys b + b { left: auto; right: 0; background-image: url(/match/jellyfish.webp); animation-delay: -1.6s; }
+[data-game=dash] .cover-toys { background-image: url(/dash/island.webp); }
+[data-game=dash] .cover-toys b { background-image: url(/dash/kart-red.webp); }
+[data-game=dash] .cover-toys b + b { background-image: url(/dash/kart-blue.webp); }
+[data-game=patterns] .cover-toys b { background-image: url(/learn/sea/crab.webp); }
+[data-game=patterns] .cover-toys b + b { background-image: url(/learn/sea/shell.webp); }
+@media (prefers-reduced-motion: no-preference) {
+  .logo-otter[data-cheer=true]::before { animation: home-cheer .6s ease-out,mascot-idle 4s .6s ease-in-out infinite; }
+  .cover-toys b { animation: cover-hop 2s ease-in-out infinite alternate; }
+}
+@keyframes cover-hop { to { translate: 0 -5%; rotate: 3deg; } }
+@keyframes home-cheer { 45% { translate: 0 -12%; rotate: 5deg; } }
+@media (orientation: portrait) {
+  .lagoon[data-island="1"] { background-image: url(/match/ocean-tall.webp); }
+  .lagoon[data-island="2"] { background-image: url(/learn/lagoon-tall.webp); }
+  .lagoon-life i, .lagoon-life i:last-child { bottom: 9%; top: auto; width: 14vw; }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+  .lagoon-life { display: none; }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .lagoon .logo-otter::before { background-size: 80% auto; }
 }

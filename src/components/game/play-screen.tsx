@@ -1,5 +1,7 @@
 "use client";
 
+import { markDiscovery } from "@/lib/world-rewards";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getAlphabetEntriesWithVariants } from "@/lib/alphabet-data";
 import { animalChoices, findAnimalGuessIndex, pickAnimalTargetIndex } from "@/lib/animal-guess";
@@ -155,6 +157,7 @@ export function PlayScreen({ onHome, language }: PlayScreenProps) {
     setFeedback({ idx: i, correct });
 
     if (correct) {
+      markDiscovery("play");
       setScore((s) => s + 10 + streak * 2);
       const newStreak = streak + 1;
       setStreak(newStreak);

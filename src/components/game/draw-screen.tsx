@@ -1,5 +1,7 @@
 "use client";
 
+import { markDiscovery } from "@/lib/world-rewards";
+
 /**
  * Draw with me — pick an animal, then follow along step by step.
  * The left panel animates the next stroke of the demo drawing; the right
@@ -418,6 +420,7 @@ export function DrawScreen({ onHome, language }: DrawScreenProps) {
       setSketches(keepSketch(canvasRef.current, sketches));
       setFocus(0);
     }
+    markDiscovery("draw");
     setStars(measureStars(animal));
     setFinished(true);
   };
