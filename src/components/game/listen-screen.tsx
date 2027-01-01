@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { safariWords } from "@/lib/watch-find";
 import { markDiscovery } from "@/lib/world-rewards";
 
 import { useEffect, useRef, useState } from "react";
@@ -10,16 +12,22 @@ import { BubbleBackground } from "./ocean-stage";
 import { AnimalPhoto } from "./animal-photo";
 import type { LetterCase } from "./lesson-screen";
 
+const WatchFindScreen = dynamic(() => import("./watch-find-screen").then(mod => mod.WatchFindScreen), {
+  loading: () => <div className="thinking-loading" role="status">🎬</div>,
+});
+
 const LETTERS = alphabetData.filter((entry) => /^[A-Z]$/.test(entry.letter));
 const TOTAL = LETTERS.length;
 
 interface ListenScreenProps {
   language: string;
   onHome: () => void;
+  onMovie: (open: boolean) => void;
   letterCase: LetterCase;
 }
 
-export function ListenScreen({ onHome, letterCase, language }: ListenScreenProps) {
+export function ListenScreen({ onHome, letterCase, language, onMovie }: ListenScreenProps) {
+  const [watching, setWatching] = useState(false);
   const [idx, setIdx] = useState(0);
   const [replay, setReplay] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -44,7 +52,7 @@ export function ListenScreen({ onHome, letterCase, language }: ListenScreenProps
   const overlay = `linear-gradient(#09395e19,#003b5b42), url("/match/${idx % 3 === 0 ? "jungle" : idx % 3 === 1 ? "meadow" : "ocean"}.webp") center / cover`;
 
   useEffect(() => {
-    if (!playing || browsing) return () => stop();
+    if (!playing || browsing || watching) return () => stop();
     let finished = false;
     const next = () => {
       if (finished) return;
@@ -64,11 +72,14 @@ export function ListenScreen({ onHome, letterCase, language }: ListenScreenProps
       stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx, item, browsing, playing, prefetch, speak, stop, replay]);
+  }, [idx, item, browsing, watching, playing, prefetch, speak, stop, replay]);
 
   const togglePlaying = () => {
     setPlaying(!playing);
   };
+
+  if (watching) return <WatchFindScreen language={language} letter={item.letter}
+    onBack={() => { setWatching(false); onMovie(false); }}/>;
 
   return (
     <div className="lesson storybook" style={{ backgroundColor: `${item.color}22` }}>
@@ -84,8 +95,11 @@ export function ListenScreen({ onHome, letterCase, language }: ListenScreenProps
             <span className="progress-count">{idx + 1}/{TOTAL} ▾</span>
           </div>
         </button>
-        <div />
-        <div />
+        <button className="story-watch" aria-label={safariWords(language).title} onClick={() => {
+          stop();
+          onMovie(true);
+          setWatching(true);
+        }}>🎬 <span>{safariWords(language).title}</span></button>
       </header>
 
       <dialog className="story-pages" ref={chapters} onClose={() => setBrowsing(false)}>

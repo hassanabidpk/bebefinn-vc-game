@@ -7,16 +7,18 @@ interface LessonVideoProps {
   src: string;
   label: string;
   language: string;
+  onComplete?: () => void;
   onPreviewEnd?: () => void;
 }
 
 type State = "loading" | "playing" | "muted" | "blocked" | "failed" | "ended";
 
-export function LessonVideo({ src, label, language, onPreviewEnd }: LessonVideoProps) {
+export function LessonVideo({ src, label, language, onPreviewEnd, onComplete }: LessonVideoProps) {
   const words = lessonWords(language);
   const [state, setState] = useState<State>("loading");
   const player = useRef<HTMLVideoElement>(null);
   const inline = Boolean(onPreviewEnd);
+  const finish = onPreviewEnd ?? onComplete;
   const attempt = useRef(0);
 
   const start = useCallback(async (video: HTMLVideoElement) => {
@@ -52,7 +54,7 @@ export function LessonVideo({ src, label, language, onPreviewEnd }: LessonVideoP
       onVolumeChange={e => {
         if (playing) setState(e.currentTarget.muted ? "muted" : "playing");
       }}
-      onEnded={() => onPreviewEnd ? onPreviewEnd() : setState("ended")}
+      onEnded={() => finish ? finish() : setState("ended")}
       onError={() => setState("failed")}/>
     {state !== "loading" && state !== "playing" && <button
       className={`voyage-btn ${state === "muted" ? "film-sound" : "film-replay"}`}

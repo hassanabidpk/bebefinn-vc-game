@@ -105,6 +105,11 @@ export default function Home() {
     playTap();
   };
 
+  const handleMovie = (open: boolean) => {
+    if (open) stopBackgroundMusic();
+    else if (music) startBackgroundMusic();
+  };
+
   if (route.screen === "home") return (
     <HomeScreen
       language={language}
@@ -133,17 +138,14 @@ export default function Home() {
       letterCase={letterCase}
       isMusicPlaying={isMusicPlaying}
       onToggleMusic={toggleMusic}
-      onMovie={open => {
-        if (open) stopBackgroundMusic();
-        else if (music) startBackgroundMusic();
-      }}
+      onMovie={handleMovie}
     />
   );
 
   return (
     <main className="activities">
       {route.screen === "listen" ? (
-        <ListenScreen language={language} onHome={goHome} letterCase={letterCase} />
+        <ListenScreen onMovie={handleMovie} language={language} onHome={goHome} letterCase={letterCase} />
       ) : null}
       {route.screen === "play" ? (
         <PlayScreen language={language} onHome={goHome} letterCase={letterCase} />
