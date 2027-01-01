@@ -82,8 +82,12 @@
   rotate: 1.75deg; animation: discovery .34s ease-out;
 }
 .postcard-art { display: grid; place-items: center; position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; border-radius: 6.6% / 9%; }
-.postcard-art > img, .postcard-art video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.postcard-art video { animation: movie-in .45s both; }
+.postcard-art > img, .postcard-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.postcard-preview { pointer-events: none; border-radius: 6.6% / 9%; opacity: 0; }
+.postcard-preview[data-playing=true] { opacity: 1; animation: movie-in .45s both; }
+.film-sound { position: absolute; left: 8px; bottom: 8px; z-index: 1; }
+.voyage-theater .film-sound { top: 8px; bottom: auto; }
+.voyage-postcard .film-replay { left: 50%; top: 50%; transform: translate(-50%,-50%); }
 @keyframes movie-in { from { opacity: 0; } }
 .postcard-art .animal-photo-wrap { width: auto !important; height: 88% !important; aspect-ratio: 1; }
 .new-example { position: absolute; right: -3%; bottom: -4%; }
