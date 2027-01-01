@@ -1,5 +1,7 @@
 "use client";
 
+import { markDiscovery } from "@/lib/world-rewards";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getAlphabetEntriesWithVariants } from "@/lib/alphabet-data";
 import { animalChoices, findAnimalGuessIndex, pickAnimalTargetIndex } from "@/lib/animal-guess";
@@ -92,11 +94,12 @@ function Sparkles() {
 }
 
 interface PlayScreenProps {
+  language: string;
   onHome: () => void;
   letterCase: LetterCase;
 }
 
-export function PlayScreen({ onHome }: PlayScreenProps) {
+export function PlayScreen({ onHome, language }: PlayScreenProps) {
   const [round, setRound] = useState<Round>(() => buildRound());
   const [guide, setGuide] = useState(false);
   useEffect(() => {
@@ -154,6 +157,7 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
     setFeedback({ idx: i, correct });
 
     if (correct) {
+      markDiscovery("play");
       setScore((s) => s + 10 + streak * 2);
       const newStreak = streak + 1;
       setStreak(newStreak);
@@ -216,10 +220,13 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [feedback, onTile, round.tiles]);
 
-  const overlay = `radial-gradient(circle at 50% 10%, ${round.target.color}55 0%, transparent 32%), linear-gradient(180deg, ${round.target.color}33 0%, #015b9440 48%, #00366e99 100%), url("/assets/images/reef.webp") center / 100% 100%`;
+  const sea = ["Fish", "Whale", "Jellyfish", "Octopus", "Shark", "Narwhal", "Dolphin", "Urchin", "Penguin"];
+  const land = ["Bear", "Alpaca", "Unicorn", "Cow", "Deer", "Dog", "Cat", "Horse", "Butterfly", "Yak"];
+  const habitat = sea.includes(round.target.word) ? "ocean" : land.includes(round.target.word) ? "meadow" : "jungle";
+  const overlay = `linear-gradient(#14394625,#16303648), url(/match/${habitat}.webp) center/cover`;
 
   return (
-    <div className="play-screen" style={{ backgroundColor: `${round.target.color}22` }}>
+    <div className="play-screen animal-expedition" data-habitat={habitat} style={{ backgroundColor: `${round.target.color}22` }}>
       <div className="lesson-bg-overlay" style={{ background: overlay }} />
       <BubbleBackground />
 
@@ -231,7 +238,9 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
             <span className="progress-count">Streak {streak}</span>
           </div>
         </div>
-        <div />
+        <button className="icon-btn hunt-clue" disabled={Boolean(feedback)} aria-pressed={guide}
+          aria-label={language === "ko" ? "힌트" : "Show me a clue"}
+          onClick={() => { setGuide(true); playAnimalSound(round.target.word); }}>🔍</button>
         <div className="score-pill">
           <span className="star">⭐</span>
           {score}
@@ -269,6 +278,7 @@ export function PlayScreen({ onHome }: PlayScreenProps) {
             aria-label={t.word}
           >
             <AnimalPhoto word={t.word} color={t.color} size={170} />
+            <span className="hunt-leaves" aria-hidden="true"><i/><i/><i/></span>
             <span className="play-tile-label">
               {t.word}
             </span>

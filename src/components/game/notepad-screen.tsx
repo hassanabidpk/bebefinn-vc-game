@@ -1,5 +1,7 @@
 "use client";
 
+import { markDiscovery } from "@/lib/world-rewards";
+
 /**
  * Notepad — a free-typing playground for toddlers. Big paper, big keys.
  * Tap a letter or number; it lands on the page in its lesson colour and
@@ -23,6 +25,7 @@ import {
   registerNotepadTap,
 } from "@/lib/notepad-input";
 import { getStandaloneLetterSpeech, NOTEPAD_TAP_REMINDER } from "@/lib/tts-phrases";
+import { LetterTrace } from "./letter-trace";
 import { BubbleBackground } from "./ocean-stage";
 import { Confetti } from "./confetti";
 
@@ -59,6 +62,7 @@ const SPOKEN: Record<string, string> = {
 };
 
 interface NotepadScreenProps {
+  language: string;
   onHome: () => void;
 }
 
@@ -76,7 +80,8 @@ interface Cheer {
 const BOOSTER_MS = 1800;
 const APPLAUSE_MS = 4500;
 
-export function NotepadScreen({ onHome }: NotepadScreenProps) {
+export function NotepadScreen({ onHome, language }: NotepadScreenProps) {
+  const [tracing, setTracing] = useState(false);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const nextId = useRef(1);
   const paperRef = useRef<HTMLDivElement | null>(null);
@@ -131,6 +136,7 @@ export function NotepadScreen({ onHome }: NotepadScreenProps) {
 
   const append = (ch: string) => {
     if (!acceptTap()) return;
+    markDiscovery("notepad");
     const id = nextId.current++;
     setStrokes((s) => [...s, { id, ch }]);
     charsRef.current = [...charsRef.current, ch];
@@ -167,6 +173,7 @@ export function NotepadScreen({ onHome }: NotepadScreenProps) {
   // Physical keyboard: A-Z, 0-9, Backspace, Delete, Escape.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector(".letter-trace[open]")) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key;
       if (k.length === 1 && /[a-zA-Z]/.test(k)) {
@@ -204,13 +211,20 @@ export function NotepadScreen({ onHome }: NotepadScreenProps) {
   }, [alphabetRun]);
 
   return (
-    <div className="notepad-screen">
+    <div className="notepad-screen rainbow-pad">
       <BubbleBackground />
 
+      {tracing && <LetterTrace language={language} letter={strokes.at(-1)?.ch ?? "A"}
+        onClose={() => setTracing(false)} onSave={() => {
+          setTracing(false);
+          append(strokes.at(-1)?.ch ?? "A");
+        }}/>}
       <header className="lesson-header">
         <button className="icon-btn" onClick={onHome} aria-label="Back home">
           ←
         </button>
+        <button className="icon-btn trace-start" onClick={() => { stop(); setTracing(true); }}
+          aria-label={language === "ko" ? "따라 쓰기" : "Trace a letter"}>✏️</button>
         <div className="progress-pill">
           <div className="progress-pill-row">
             <span className="progress-letter">📝 Notepad</span>

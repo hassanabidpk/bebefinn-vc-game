@@ -1,0 +1,56 @@
+.activities .shapes-screen { background: url(/match/meadow.webp) center/cover, linear-gradient(#fcb6c6,#fff5ab 65%,#92cc59); }
+.activities .shapes-board {
+  position: relative; margin-bottom: 3vmin;
+  background: repeating-linear-gradient(175deg,#a45c261c 0 3px,transparent 4px 10px),linear-gradient(#ffe3a4,#f1af58);
+  box-shadow: inset 0 6px #fff4bf,0 10px #995525,0 15px 15px #351a0950;
+}
+.shapes-board .shapes-hole-svg path { fill: #6e3417; stroke: #6e3417; }
+.shape-wheels { position: absolute; display: flex; justify-content: space-between; inset: 95% 12% auto; pointer-events: none; }
+.shape-wheels i {
+  background: radial-gradient(#ffcf36 18%,#492a32 21% 35%,#ec6950 38% 57%,#762419 60%);
+  width: 8vmin; aspect-ratio: 1; border-radius: 50%;
+}
+.celebrating .shape-wheels i { animation: ride .5s infinite alternate; }
+@keyframes ride { to { translate: 0 -20%; } }
+.thinking-game:has(.pattern-path) { background: linear-gradient(#09204c22,#07295455),url(/match/ocean.webp) center/cover; }
+.pattern-path .pattern-bubble { padding: 0; border-radius: 27%; box-shadow: inset 0 -9px #ffbb41,0 4px #b55e0b,0 9px 9px #04265477; }
+.pattern-bubble:not(.missing)::before {
+  content: ""; position: absolute; inset: auto 9% -11%; height: 24%; pointer-events: none;
+  background: radial-gradient(circle closest-side, #ffd22c 28%,#193052 32% 86%,transparent 92%) left center/40% 100% no-repeat,
+    radial-gradient(circle closest-side,#ffd22c 28%,#193052 32% 86%,transparent 92%) right center/40% 100% no-repeat;
+}
+.pattern-passenger {
+  display: block; position: absolute; inset: 0; background: center/94% auto no-repeat; cursor: pointer; border-radius: 20%;
+}
+.pattern-choice { position: relative; }
+.pattern-bubble.spotlight .pattern-passenger { animation: ride .32s alternate; }
+.pattern-path.grouped .pattern-bubble::after { pointer-events: none; }
+.pattern-path .pattern-bubble { min-width: 64px; min-height: 64px; border: none; }
+.pattern-path .pattern-bubble.missing { border: 4px dashed #fff; }
+.pattern-path .pattern-bubble .pattern-turn { pointer-events: none; }
+.activities .animal-expedition .play-tile-animal {
+  position: relative; background: #fff7de; border-color: #fff;
+  box-shadow: 0 7px #906633,0 10px 12px #39290a55; overflow: hidden;
+}
+.activities .animal-expedition .guided { background: #ffe268; box-shadow: 0 0 20px 9px #ffe75d; }
+.hunt-leaves { position: absolute; inset: auto 0 0; height: 40%; pointer-events: none; transition: translate .45s; }
+.hunt-leaves i {
+  width: 47%; height: 100%; position: absolute; left: -6%; bottom: -7%; rotate: 14deg;
+  border-radius: 0 100% 0 90%; background: linear-gradient(45deg,#005c46,#5ac632 48%,#c1ec60 49% 52%,#228049 53%,#32d287);
+  box-shadow: 0 0 0 3px #f5ffc5;
+}
+.hunt-leaves i:nth-child(2) { left: 63%; scale: -1 1; rotate: -22deg; }
+.hunt-leaves i:nth-child(3) { left: 30%; bottom: -46%; rotate: -35deg; }
+.animal-expedition .play-tile-label { z-index: 1; padding-inline: .5em; background: #fff7de; border-radius: 20px; }
+[data-habitat=ocean] .hunt-leaves { filter: hue-rotate(56deg); }
+.animal-expedition :is(.guided,.correct,.wrong,:focus-visible) .hunt-leaves { translate: 0 110%; }
+.pearl-echo .echo-mode {
+  height: 64px; font-size: clamp(18px,4vmin,36px); color: #532203; background: linear-gradient(#fff28c,#ffc125);
+  border-radius: 50px; border: 4px solid white; padding: 0 .7em; cursor: pointer; box-shadow: 0 5px #bc6416;
+}
+.pearl-echo .note-now { scale: 1.18; box-shadow: 0 0 12px #fff; }
+.pearl-echo .echo-mode:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .celebrating .shape-wheels i,.pattern-bubble.spotlight .pattern-passenger { animation: none; }
+  .hunt-leaves { transition: none; }
+}

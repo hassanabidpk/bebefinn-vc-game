@@ -17,6 +17,8 @@ import {
   RESCUE_COMPLETE_PHRASE,
 } from "@/lib/game-speech";
 import { earnSticker, loadProgress } from "@/lib/progress-store";
+import { MEMORY_MATCH_ANIMALS } from "@/lib/memory-match-data";
+import { memoryArt } from "@/lib/memory-treasures";
 import { Confetti } from "./confetti";
 import {
   LetterRescueStage,
@@ -24,6 +26,12 @@ import {
 } from "./letter-rescue-stage";
 
 const REEF_SIZE = 6;
+
+function rescuedFriend(option: LetterRescueRound["target"]) {
+  return MEMORY_MATCH_ANIMALS.some(a => a.word === option.word)
+    ? <i style={{ backgroundImage: `url("${memoryArt(option.word)}")` }}/>
+    : option.emoji;
+}
 
 interface LetterRescueScreenProps {
   onHome: () => void;
@@ -233,6 +241,9 @@ export function LetterRescueScreen({ onHome }: LetterRescueScreenProps) {
         feedback={feedback}
       />
 
+      <div className="rescue-swimmers" aria-hidden="true">
+        {rescued.map((letter,i) => <span key={letter.letter}>{rescuedFriend(letter)}</span>)}
+      </div>
       <header className="rescue-header">
         <button className="icon-btn" onClick={onHome} aria-label="Back home" disabled={reefComplete}>←</button>
         <div className="rescue-title-pill">
@@ -324,7 +335,7 @@ export function LetterRescueScreen({ onHome }: LetterRescueScreenProps) {
               aria-label={`Letter ${option.letter}`}
               disabled={reefComplete}
             >
-              {selected && feedback?.correct ? "✓" : option.letter}
+              {selected && feedback?.correct ? <span className="rescued-toy" aria-hidden="true">{rescuedFriend(option)}</span> : option.letter}
             </button>
           );
         })}

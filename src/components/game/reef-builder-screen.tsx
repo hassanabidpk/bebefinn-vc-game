@@ -1,4 +1,5 @@
 "use client";
+import { ReefStudio } from "./reef-studio";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { gameMessages as m, symbolNames } from "@/lib/game-messages";
 import { parseReef, placeReef, REEF_SCENES, reefDropTarget, reefSteps, visitReef, type ReefTargetId } from "@/lib/reef-builder-data";
@@ -12,6 +13,7 @@ import { ThinkingGameFrame } from "./thinking-game-frame";
 import { Confetti } from "./confetti";
 
 export function ReefBuilderScreen({ onHome, language }: { onHome: () => void; language: string }) {
+  const [studio, setStudio] = useState(false);
   const labels = getLibraryMessages(language);
   const [showMovie, setShowMovie] = useState(false);
   const { state, update } = useLocalGame("ocean-buddy-builder-v1", parseReef);
@@ -93,7 +95,10 @@ export function ReefBuilderScreen({ onHome, language }: { onHome: () => void; la
   return <ThinkingGameFrame title={m.builder} onHome={() => { stop(); onHome(); }}
     onHelp={() => { setHint(true); replay(); }} onReplay={replay} muted={muted} onVoice={toggle} controlsDisabled={!state || done || waiting} cheer={done || waiting}>
     {state ? <>
+      {studio && <ReefStudio language={language} onClose={() => setStudio(false)}/>}
       <div className="reef-shelf" role="group" aria-label={m.reefShelf}>
+        <button className="studio-open" aria-label={language === "ko" ? "나의 바다" : "Decorate my world"}
+          onClick={() => { stop(); setStudio(true); }}>🏝️</button>
         {REEF_SCENES.map((s, i) => <button key={s.id} className={state.scene === i ? "current" : ""}
           disabled={(waiting && !done) || state.scene === i || (i > 0 && !state.earned.includes(REEF_SCENES[i - 1].id))}
           onClick={() => visit(i)} aria-label={`${s.name}${state.earned.includes(s.id) ? `, ${m.completed}` : ""}`}

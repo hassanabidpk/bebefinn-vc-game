@@ -1,0 +1,68 @@
+.studio-open,.reef-shelf button.studio-open,.reef-studio button,.draw-gallery button {
+  width: 64px; min-width: 64px; height: 64px; border: 3px solid white; border-radius: 22px;
+  background: #fff2a5; color: #133c60; font: 700 32px Fredoka; cursor: pointer;
+  box-shadow: 0 4px #cf7420;
+}
+.reef-studio,.draw-gallery {
+  margin: auto; padding: 12px; border: 5px solid white; border-radius: 32px;
+  max-width: 96vw; max-height: 96dvh; background: #09375d; color: white;
+}
+.reef-studio::backdrop,.draw-gallery::backdrop { background: #042945bc; backdrop-filter: blur(6px); }
+.reef-studio[open] { width: 1100px; height: 870px; display: flex; flex-direction: column; gap: 10px; }
+.reef-studio nav { display: flex; justify-content: space-between; gap: 8px; }
+.reef-studio button:disabled { opacity: .55; }
+.studio-water {
+  flex: 1; min-height: 156px; position: relative; overflow: hidden; border-radius: 24px;
+  background: center / cover; touch-action: none;
+}
+.reef-studio .studio-water button {
+  position: absolute; translate: -50% -50%; width: clamp(64px,19vmin,174px); height: clamp(64px,19vmin,174px);
+  background: none; border: 0; box-shadow: none; touch-action: none; cursor: grab;
+}
+.reef-studio .studio-water button:active { z-index: 2; cursor: grabbing; }
+.studio-water span { display: block; width: 100%; height: 100%; background: center/contain no-repeat; pointer-events: none; }
+.studio-tray,.draw-gallery nav {
+  display: flex; overflow-x: auto; gap: 10px; flex: none; padding: 4px 4px 10px;
+  touch-action: pan-x; overscroll-behavior: contain;
+}
+.studio-tray button,.draw-gallery nav button {
+  background: #fff center / contain no-repeat; height: clamp(66px,11vmin,108px);
+  width: clamp(66px,11vmin,108px); flex: none;
+}
+.reef-studio button:focus-visible,.draw-gallery button:focus-visible { outline: 4px solid #ffdf25; outline-offset: 0; }
+.draw-gallery { width: min(94vw,780px); }
+.draw-gallery p { padding: 1em; font-size: 28px; text-align: center; }
+.framed-sketch { margin: 10px auto; height: 52dvh; background: white center/contain no-repeat; border: 10px solid #ffd44e; border-radius: 24px; }
+.draw-gallery nav button[aria-pressed=true] { border-color: #ffbd13; }
+.coloring-screen .magic-paint { font-size: 30px; background: #ffec9b; }
+.reef-scene { background-image: linear-gradient(#74e6f950,#3fb3f633),url(/match/ocean.webp); background-size: cover; }
+@media (prefers-reduced-motion: no-preference) {
+  .studio-water button:not(:active) span,.reef-friend .sea-symbol { animation: aquarium-drift 2.3s ease-in-out infinite alternate; }
+  .studio-water button:nth-child(2n) span { animation-delay: -1.6s; }
+  .coloring-stage.done .coloring-art { animation: aquarium-drift 1s ease-in-out 4 alternate; }
+}
+@keyframes aquarium-drift { to { translate: 0 -6%; rotate: -5deg; } }
+@media (max-width: 490px) {
+  .coloring-screen:has(.magic-paint) .progress-letter,.activities .sticker-book-header .progress-pill { display: none; }
+  .coloring-screen:has(.magic-paint) .progress-pill { padding: 3px; }
+}
+@media (max-height: 445px) {
+  .reef-studio[open] { flex-direction: row; padding: 6px; }
+  .reef-studio nav,.reef-studio .studio-tray { flex-direction: column; }
+  .reef-studio .studio-tray { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; }
+}
+.coloring-screen:has(.magic-paint) .lesson-header {
+  grid-template-columns: 64px minmax(0,1fr) repeat(3,64px); gap: clamp(4px,1vw,12px);
+}
+@media (max-width: 380px) {
+  .coloring-screen:has(.magic-paint) .progress-count { font-size: 13px; white-space: nowrap; }
+}
+@media (max-width: 560px), (max-height: 480px) {
+  .reef-shelf { gap: 4px; }
+  .reef-shelf > button:not(.studio-open) {
+    min-width: 64px; width: clamp(64px,21vw,92px); padding: 0; font-size: 12px;
+  }
+}
+@media (max-height: 480px) {
+  .reef-shelf > button:not(.studio-open) { width: 64px; }
+}
