@@ -3,7 +3,7 @@ import { alphabetData, type AlphabetEntry } from "./alphabet-data";
 export const LETTER_COUNT = 26;
 export const NUMBER_FRIENDS = ["turtle", "clown", "star", "jelly", "crab", "seal", "puffer", "squid", "ray", "shell"] as const;
 const original = new Set(["Mommy", "Handsome Xaven", "Deer"]);
-const previews = new Set("alpaca alligator bear butterfly cat dog elephant frog kangaroo panda whale zebra".split(" "));
+const nonAnimals = new Set(["Ice Cream", "Mommy", "Handsome Xaven", "Renee", "Nest"]);
 
 export function lessonTrack(index: number) {
   const numbers = index >= LETTER_COUNT;
@@ -25,7 +25,7 @@ export function lessonAssets(item: AlphabetEntry) {
   return {
     picture: original.has(word) ? undefined : `/learn/cards/${slug}.webp`,
     film: `/learn/movies/${slug}.mp4`,
-    preview: previews.has(slug) ? `/learn/films/${slug}.mp4` : undefined,
+    preview: nonAnimals.has(word) ? undefined : `/learn/films/${slug}.mp4`,
   };
 }
 

@@ -33,6 +33,20 @@ describe("ABC and number journeys", () => {
     expect(readLessonStars("a,A,Z,A,10,11,1,?,0")).toEqual(["A", "Z", "10", "1"]);
   });
 
+  it("offers a short preview for every animal, including alternate examples", () => {
+    const stills = ["Ice Cream", "Mommy", "Handsome Xaven", "Renee", "Nest"];
+    const animals = getAlphabetEntriesWithVariants().filter(entry =>
+      !Number(entry.letter) && !stills.includes(entry.word)
+    );
+    expect(animals).toHaveLength(37);
+    for (const animal of animals) {
+      expect(lessonAssets(animal).preview).toBe(`/learn/films/${animal.word.toLowerCase()}.mp4`);
+    }
+    for (const item of alphabetData.filter(entry => Number(entry.letter) || stills.includes(entry.word))) {
+      expect(lessonAssets(item).preview).toBeUndefined();
+    }
+  });
+
   it("ships an individual local movie and a tracing guide for every example", () => {
     const films = new Set<string>();
     const entries = getAlphabetEntriesWithVariants();

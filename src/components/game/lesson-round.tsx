@@ -13,6 +13,7 @@ import { useGeminiTTS } from "@/hooks/use-gemini-tts";
 import { AnimalPhoto, getAnimalVideo } from "./animal-photo";
 import { BubbleBackground } from "./ocean-stage";
 import { Confetti } from "./confetti";
+import { LessonVideo } from "./lesson-video";
 import { LessonFilm } from "./lesson-film";
 import { LessonTrace } from "./lesson-trace";
 import type { LessonScreenProps } from "./lesson-screen";
@@ -72,21 +73,29 @@ export function LessonRound({ item, language, index, onIndex, onHome, letterCase
     setPreview(false);
     const session = sequence.current;
     const finish = () => {
-      if (session === sequence.current && media.preview && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (session !== sequence.current) return;
+      clearTimeout(timer.current);
+      if (media.preview && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         setPreview(true);
       }
     };
     const voice = () => {
       if (session !== sequence.current) return;
+      // Device speech can fail without firing onEnd. Never strand the postcard.
+      if (media.preview) timer.current = setTimeout(() => {
+        if (session !== sequence.current) return;
+        finish();
+        cancel();
+      }, 6000);
       play(lesson, { onEnd: finish }).catch(() => {
         if (session === sequence.current) speak(lesson, { onEnd: finish });
       });
     };
-    if (!numbers && !["Ice Cream", "Mommy", "Handsome Xaven", "Renee", "Nest"].includes(word)) {
+    if (media.preview) {
       playAnimalSound(word.toLowerCase());
       timer.current = setTimeout(voice, 800);
     } else voice();
-  }, [cancel, media.preview, play, lesson, speak, numbers, word, playAnimalSound]);
+  }, [cancel, media.preview, play, lesson, speak, word, playAnimalSound]);
 
   const earn = useCallback(() => {
     if (stars.includes(letter)) return;
@@ -237,10 +246,9 @@ export function LessonRound({ item, language, index, onIndex, onHome, letterCase
             // eslint-disable-next-line @next/next/no-img-element
             <img src={media.picture} fetchPriority="high" alt={shown ? word : ""} draggable={false} onError={() => setPictureFailed(true)}/>
             : <AnimalPhoto word={word} color={item.color} size={340}/>}
-          {preview && media.preview && <video src={media.preview} playsInline
-            onCanPlay={e => { e.currentTarget.play().catch(() => setPreview(false)); }}
-            onEnded={() => setPreview(false)} onError={() => setPreview(false)} />}
         </button>
+        {preview && media.preview && <LessonVideo src={media.preview} label={word}
+          language={language} onPreviewEnd={() => setPreview(false)}/>}
         {alphabetData[index].variants && <button className="voyage-btn new-example" aria-label={m.another} onClick={() => onIndex(index)}>↻</button>}
         {guessed && <div className="answer-star" aria-hidden="true">★</div>}
       </div>}
